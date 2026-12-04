@@ -575,6 +575,14 @@ body.mapa-cheio { overflow: hidden; }
 .mk-ponto { width: 28px; height: 28px; border-radius: 9px; background: #fff; display: grid; place-items: center; box-shadow: 0 3px 10px -3px rgba(10,33,64,.5); border: 2px solid #E8730C; color: #E8730C; transform: rotate(45deg); }
 .mk-ponto svg { width: 15px; height: 15px; transform: rotate(-45deg); }
 .mk-ponto.frigo { border-color: #6E56CF; color: #6E56CF; width: 30px; height: 30px; }
+.mk-ponto.garagem { border-color: #1665C1; color: #1665C1; width: 30px; height: 30px; }
+.tt-fixo { font-size: 11px !important; letter-spacing: .02em; padding: 4px 8px !important; }
+.tt-fixo::before { border-bottom-color: var(--noite) !important; border-top-color: transparent !important; }
+.vk.atr .vk-pin { background: #fff; color: var(--c); border: 2px dashed var(--c); }
+.rl-local { color: #1665C1; font-weight: 700; }
+.pop-fixo { padding: 12px 14px; font: 500 13px/1.4 var(--fonte); }
+.pop-fixo b { display: block; font-size: 14px; margin-bottom: 4px; }
+.pop-fixo p { margin: 6px 0 0; font-weight: 700; }
 .tt-mapa { background: var(--noite) !important; color: #fff !important; border: 0 !important; border-radius: 10px !important; font: 600 12px/1.35 var(--fonte) !important; padding: 6px 9px !important; box-shadow: 0 8px 18px -8px rgba(0,0,0,.55) !important; }
 .tt-mapa::before { border-top-color: var(--noite) !important; }
 /* balão do caminhão */
@@ -3200,7 +3208,7 @@ function telaAoVivo() {
 function rastVagaHtml(placa) {
   var r = rastDe(placa); if (!r) return '';
   var e = estadoRast(r);
-  return '<span class="rast-vaga" style="--c:' + ESTADO_RAST[e][1] + '"><i></i>' + esc(e === 'mov' ? r.vel + ' km/h' : e === 'off' ? 'sem sinal' : ESTADO_RAST[e][0].toLowerCase()) + (cidadeRast(r) && e !== 'off' ? ' · ' + esc(cidadeRast(r).split('/')[0]) : '') + '</span>';
+  return '<span class="rast-vaga" style="--c:' + ESTADO_RAST[e][1] + '"><i></i>' + esc(e === 'mov' ? r.vel + ' km/h' : e === 'off' ? 'sem sinal' : ESTADO_RAST[e][0].toLowerCase()) + (localFixo(r) ? ' · ' + NOME_LOCAL[localFixo(r)].toLowerCase() : cidadeRast(r) && e !== 'off' ? ' · ' + esc(cidadeRast(r).split('/')[0]) : '') + '</span>';
 }
 function blocoRast(placa) {
   var r = rastDe(placa);
@@ -4100,8 +4108,12 @@ function rjExcel() {
    (ação "rastreio"); o endereço da Sascar nunca chega ao celular. */
 
 var RAST = { d: {}, quando: 0, carregando: null, erro: '', dono: '' };
-var ESTADO_RAST = { mov: ['Rodando', '#12A150'], lig: ['Parado, ligado', '#E58A00'], par: ['Desligado', '#64748B'], off: ['Sem sinal', '#DC3545'], sem: ['Sem rastreador', '#A8B4C4'] };
+var ESTADO_RAST = { mov: ['Rodando', '#12A150'], lig: ['Parado, ligado', '#E58A00'], par: ['Desligado', '#64748B'], atr: ['Sinal atrasado', '#8B5CF6'], off: ['Sem sinal', '#DC3545'], sem: ['Sem rastreador', '#A8B4C4'] };
 var BASE_PASSOS = [-20.7315, -46.5722], DESTINO_DEMO = [-20.7262, -46.6005];
+/* pontos fixos no mapa: JBS Passos (frigorífico) e a garagem da Andrioni em Passos (Serra Verde, beira da MG-050) */
+var JBS_PASSOS = [-20.7327, -46.5728], GARAGEM_PASSOS = [-20.739459, -46.592955], RAIO_JBS = 0.45, RAIO_GARAGEM = 0.25;
+/* posição da Sascar com mais de 15 min e ignição ligada: não dá pra afirmar que está parado (nem rodando) */
+var RAST_ATRASO_MIN = 15;
 
 function podeRast() { return !!(DB && DB.eu && DB.eu.rast); }
 function carregarRast(forcar, idadeMax) {
@@ -4129,12 +4141,23 @@ function rastDe(placa) {
   return null;
 }
 function idadeRast(r) { return r ? Math.max(0, Math.round((Date.now() - r.ts) / 60000)) : null; }
-function estadoRast(r) { if (!r) return 'sem'; if (idadeRast(r) > 60) return 'off'; if (r.ign && r.vel >= 5) return 'mov'; return r.ign ? 'lig' : 'par'; }
+function estadoRast(r) { if (!r) return 'sem'; if (idadeRast(r) > 60) return 'off'; if (r.ign && idadeRast(r) > RAST_ATRASO_MIN) return 'atr'; if (r.ign && r.vel >= 5) return 'mov'; return r.ign ? 'lig' : 'par'; }
+/** o caminhão está na garagem ou na JBS? (pelo último sinal da Sascar) */
+function localFixo(r) {
+  if (!r || idadeRast(r) > 60) return '';
+  var p = [r.lat, r.lng];
+  if (distKm(p, GARAGEM_PASSOS) <= RAIO_GARAGEM) return 'garagem';
+  if (distKm(p, coordDestino() || JBS_PASSOS) <= RAIO_JBS) return 'jbs';
+  return '';
+}
+var NOME_LOCAL = { garagem: 'Na garagem', jbs: 'Na JBS Passos' };
 function textoRast(r) {
   var e = estadoRast(r);
   if (e === 'mov') return 'Rodando a ' + r.vel + ' km/h';
   if (e === 'off') return 'Sem sinal há ' + idadeTxt(idadeRast(r));
-  return ESTADO_RAST[e][0];
+  if (e === 'atr') return 'Sem posição nova há ' + idadeTxt(idadeRast(r));
+  var lf = localFixo(r);
+  return ESTADO_RAST[e][0] + (lf ? ' · ' + NOME_LOCAL[lf].toLowerCase() : '');
 }
 function idadeTxt(m) { if (m === null) return '—'; if (m < 1) return 'agora'; if (m < 60) return m + ' min'; if (m < 1440) return Math.floor(m / 60) + 'h' + (m % 60 ? pad(m % 60) : ''); return Math.floor(m / 1440) + ' dia' + (m >= 2880 ? 's' : ''); }
 function cidadeRast(r) { if (!r || !r.end) return ''; var c = r.end.split(' - ')[0].replace(/^\//, ''); return c || r.end; }
@@ -4146,7 +4169,7 @@ function distKm(a, b) {
   return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
 }
 function coordIntegrado(it) { if (!it) return null; var a = Number(String(it.latitude).replace(',', '.')), b = Number(String(it.longitude).replace(',', '.')); return isNaN(a) || isNaN(b) || !a ? null : [a, b]; }
-function coordDestino() { var s = (DB.config && DB.config.destino_coord) || ''; var p = s ? NUCLEO.coordDeTexto(s) : null; return p || (DEMO ? DESTINO_DEMO : null); }
+function coordDestino() { var s = (DB.config && DB.config.destino_coord) || ''; var p = s ? NUCLEO.coordDeTexto(s) : null; return p || (DEMO ? DESTINO_DEMO : JBS_PASSOS); }
 function fmtKm(k) { return k === null || k === undefined ? '—' : k < 1 ? Math.round(k * 1000) + ' m' : (k < 10 ? k.toFixed(1).replace('.', ',') : Math.round(k)) + ' km'; }
 /** distância e previsão até o próximo ponto da viagem (granja ou frigorífico) — só no painel do rastreador */
 function rumoViagem(vg) {
@@ -4226,7 +4249,7 @@ function trocarFundo(nome) {
 var IC_FROTA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7h11v9h-11z"/><path d="M13.5 10h3.8l3.2 3.2V16h-7"/><circle cx="7" cy="17" r="1.8" fill="currentColor"/><circle cx="17" cy="17" r="1.8" fill="currentColor"/></svg>';
 function iconeCaminhao(c, r, vg) {
   var e = estadoRast(r), cor = ESTADO_RAST[e][1];
-  var info = e === 'mov' ? '<b>' + r.vel + '</b><em>km/h</em>' : e === 'off' ? '<em>sem sinal</em>' : '';
+  var info = e === 'mov' ? '<b>' + r.vel + '</b><em>km/h</em>' : e === 'off' ? '<em>sem sinal</em>' : e === 'atr' ? '<em>sinal atrasado</em>' : '';
   return L.divIcon({ className: 'vk-wrap', iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14],
     html: '<div class="vk ' + e + (vg ? ' vg' : '') + (MAPA.sel === c.placa ? ' sel' : '') + '" data-placa="' + esc(c.placa) + '" style="--c:' + cor + '"><span class="vk-pin">' + IC_FROTA + '</span>' +
       '<span class="vk-tag"><span class="vk-placa">' + esc(c.placa.slice(0, 3) + '-' + c.placa.slice(3)) + '</span>' + (info ? '<span class="vk-info">' + info + '</span>' : '') + '</span></div>' });
@@ -4303,7 +4326,7 @@ function controlesMapa() {
   var f = PREF.fundo || 'claro';
   return '<div class="mapa-ctl topo-dir"><div class="mseg">' + ['claro', 'ruas', 'satelite'].map(function (k) { return '<button data-fundo="' + k + '" class="' + (f === k ? 'on' : '') + '">' + FUNDOS[k].nome + '</button>'; }).join('') + '</div></div>' +
     '<div class="mapa-ctl topo-esq"><button class="mbtn" onclick="centralizarMapa()" title="Ver a frota inteira" aria-label="Ver a frota inteira">' + ic('alvo') + '</button><button class="mbtn" onclick="telaCheiaMapa()" title="Tela cheia" aria-label="Tela cheia" id="bt-cheia">' + ic(MAPA.cheia ? 'recolher' : 'expandir') + '</button></div>' +
-    '<div class="mapa-legenda">' + ['mov', 'lig', 'par', 'off'].map(function (k) { return '<span><i style="background:' + ESTADO_RAST[k][1] + '"></i>' + ESTADO_RAST[k][0].replace(', ligado', '') + '</span>'; }).join('') + '<span class="lg-vg"><i></i>Em viagem</span></div>';
+    '<div class="mapa-legenda">' + ['mov', 'lig', 'par', 'atr', 'off'].map(function (k) { return '<span><i style="background:' + ESTADO_RAST[k][1] + '"></i>' + ESTADO_RAST[k][0].replace(', ligado', '') + '</span>'; }).join('') + '<span class="lg-vg"><i></i>Em viagem</span></div>';
 }
 function montarMapa() {
   var slot = document.getElementById('slot-mapa'); if (!slot) return;
@@ -4363,7 +4386,17 @@ function atualizarMapa() {
   });
   Object.keys(MAPA.marc).forEach(function (p) { if (!vistos[p]) { MAPA.map.removeLayer(MAPA.marc[p]); delete MAPA.marc[p]; } });
   var dst = coordDestino();
-  if (dst) L.marker(dst, { icon: L.divIcon({ className: 'vk-wrap', iconSize: [30, 30], iconAnchor: [15, 15], html: '<div class="mk-ponto frigo">' + ic('fabrica') + '</div>' }) }).bindTooltip('<b>Frigorífico</b>', { direction: 'top', offset: [0, -15], className: 'tt-mapa' }).addTo(MAPA.extras);
+  /* JBS Passos e garagem: sempre fixos no mapa, com quantos caminhões estão lá agora */
+  var noLocal = { jbs: [], garagem: [] };
+  (v.caminhoes || []).filter(ativo).forEach(function (c) { var lf = localFixo(rastDe(c.placa)); if (lf) noLocal[lf].push(c.placa.slice(0, 3) + '-' + c.placa.slice(3)); });
+  var pontoFixo = function (ll, cls, icone, nome, lista) {
+    L.marker(ll, { zIndexOffset: -200, icon: L.divIcon({ className: 'vk-wrap', iconSize: [30, 30], iconAnchor: [15, 15], html: '<div class="mk-ponto ' + cls + '">' + ic(icone) + '</div>' }) })
+      .bindTooltip('<b>' + nome + '</b>' + (lista.length ? ' · ' + lista.length + ' caminh' + (lista.length > 1 ? 'ões' : 'ão') : ''), { permanent: true, direction: 'bottom', offset: [0, 14], className: 'tt-mapa tt-fixo' })
+      .bindPopup('<div class="pop-fixo"><b>' + nome + '</b>' + (lista.length ? '<span>' + lista.length + ' caminh' + (lista.length > 1 ? 'ões' : 'ão') + ' aqui agora:</span><p>' + lista.map(esc).join(' · ') + '</p>' : '<span>Nenhum caminhão aqui agora.</span>') + '</div>', { className: 'pop-rv' })
+      .addTo(MAPA.extras);
+  };
+  if (dst) pontoFixo(dst, 'frigo', 'fabrica', 'JBS PASSOS', noLocal.jbs);
+  pontoFixo(GARAGEM_PASSOS, 'garagem', 'casa', 'GARAGEM ANDRIONI', noLocal.garagem);
   if (!MAPA.ajustado && pts.length) { MAPA.map.fitBounds(pts, { padding: [56, 56], maxZoom: 13 }); MAPA.ajustado = true; }
   setTimeout(desembolarEtiquetas, 0);
   var f = document.getElementById('mapa-fonte'); if (f) f.innerHTML = fonteRastHtml();
@@ -4371,7 +4404,7 @@ function atualizarMapa() {
 function filtroMapaOk(c, r, vg) {
   var e = estadoRast(r), q = chave(MAPA.busca);
   if (q && chave([c.placa, c.frota, vg ? apelido(vg.motorista_id, vg.motorista) + ' ' + vg.motorista + ' ' + vg.integrado : ''].join(' ')).indexOf(q) < 0) return false;
-  switch (MAPA.filtro) { case 'viagem': return !!vg; case 'mov': return e === 'mov'; case 'par': return e === 'par' || e === 'lig'; case 'off': return e === 'off' || e === 'sem'; default: return true; }
+  switch (MAPA.filtro) { case 'viagem': return !!vg; case 'mov': return e === 'mov'; case 'par': return e === 'par' || e === 'lig'; case 'off': return e === 'off' || e === 'sem' || e === 'atr'; default: return true; }
 }
 function focarCaminhao(placa) {
   var r = rastDe(placa);
@@ -4388,7 +4421,7 @@ function focarCaminhao(placa) {
 }
 function centralizarMapa() { MAPA.ajustado = false; MAPA.sel = ''; if (MAPA.map) MAPA.map.closePopup(); atualizarMapa(); }
 function contagemRast(v) {
-  var c = { mov: 0, lig: 0, par: 0, off: 0, sem: 0, viagem: 0, total: 0 };
+  var c = { mov: 0, lig: 0, par: 0, atr: 0, off: 0, sem: 0, viagem: 0, total: 0 };
   (v.caminhoes || []).filter(ativo).forEach(function (x) { c[estadoRast(rastDe(x.placa))]++; c.total++; if (viagemDaPlaca(v, x.placa)) c.viagem++; });
   return c;
 }
@@ -4402,7 +4435,7 @@ function cabMapaHtml(v) {
   var c = contagemRast(v);
   var kpi = function (k, n, rot, cor) { return '<button class="mk-kpi' + (MAPA.filtro === k ? ' on' : '') + '" data-mf="' + k + '"' + (cor ? ' style="--c:' + cor + '"' : '') + '><b>' + n + '</b><span>' + (cor ? '<i></i>' : '') + rot + '</span></button>'; };
   return '<div class="mapa-cab"><div class="mc-tit">' + (gestor() ? '<button class="mc-voltar" onclick="history.length > 1 ? history.back() : ir(\'aovivo\')" aria-label="Voltar">' + ic('esq') + '</button>' : '') + '<div style="flex:1;min-width:0"><h3>Frota ao vivo</h3><div class="mapa-fonte" id="mapa-fonte">' + fonteRastHtml() + '</div></div></div>' +
-    '<div class="mc-kpis">' + kpi('todos', c.total, 'Frota', '') + kpi('viagem', c.viagem, 'Em viagem', '#1665C1') + kpi('mov', c.mov, 'Rodando', ESTADO_RAST.mov[1]) + kpi('par', c.par + c.lig, 'Parados', ESTADO_RAST.par[1]) + kpi('off', c.off + c.sem, 'Sem sinal', ESTADO_RAST.off[1]) + '</div></div>';
+    '<div class="mc-kpis">' + kpi('todos', c.total, 'Frota', '') + kpi('viagem', c.viagem, 'Em viagem', '#1665C1') + kpi('mov', c.mov, 'Rodando', ESTADO_RAST.mov[1]) + kpi('par', c.par + c.lig, 'Parados', ESTADO_RAST.par[1]) + kpi('off', c.off + c.sem + c.atr, 'Sem sinal', ESTADO_RAST.off[1]) + '</div></div>';
 }
 function ligarCabMapa() {
   document.querySelectorAll('[data-mf]').forEach(function (b) { b.onclick = function () { MAPA.filtro = MAPA.filtro === b.dataset.mf && b.dataset.mf !== 'todos' ? 'todos' : b.dataset.mf; document.querySelectorAll('[data-mf]').forEach(function (x) { x.classList.toggle('on', x.dataset.mf === MAPA.filtro); }); MAPA.ajustado = false; atualizarMapa(); redesenharListaRast(); }; });
@@ -4411,7 +4444,8 @@ function ligarCabMapa() {
 function redesenharListaRast() { var l = document.getElementById('lista-rast'); if (l) l.innerHTML = listaRastHtml(V()); }
 function linhaRast(c, v) {
   var r = rastDe(c.placa), vg = viagemDaPlaca(v, c.placa), e = estadoRast(r), rumo = vg ? rumoViagem(vg) : null;
-  var sub = vg ? esc(ondeEsta(vg)) + (rumo && !rumo.chegou ? ' · ' + fmtKm(rumo.dist) + ' (~' + hmCurto(rumo.eta) + ')' : '') : esc(cidadeRast(r) || 'sem posição');
+  var lf = localFixo(r);
+  var sub = vg ? esc(ondeEsta(vg)) + (rumo && !rumo.chegou && e !== 'atr' ? ' · ' + fmtKm(rumo.dist) + ' (~' + hmCurto(rumo.eta) + ')' : '') : (lf ? '<b class="rl-local">' + NOME_LOCAL[lf] + '</b>' : esc(cidadeRast(r) || 'sem posição'));
   return '<button class="rast-linha' + (MAPA.sel === c.placa ? ' on' : '') + '" data-placa="' + esc(c.placa) + '" onclick="focarCaminhao(\'' + c.placa + '\')" style="--c:' + ESTADO_RAST[e][1] + '">' +
     '<span class="rl-ic">' + IC_FROTA + '</span>' +
     '<span class="rl-meio"><b><span class="rl-placa">' + esc(c.placa.slice(0, 3) + '-' + c.placa.slice(3)) + '</span>' + (vg ? '<span class="rl-quem">' + esc(apelido(vg.motorista_id, vg.motorista)) + '</span>' : '') + '</b><small>' + (vg ? '<i class="rl-vg"></i>' : '') + sub + '</small></span>' +
@@ -4419,7 +4453,7 @@ function linhaRast(c, v) {
 }
 function listaRastHtml(v) {
   var cams = (v.caminhoes || []).filter(ativo).filter(function (c) { var r = rastDe(c.placa); return r ? filtroMapaOk(c, r, viagemDaPlaca(v, c.placa)) : (MAPA.filtro === 'todos' || MAPA.filtro === 'off') && !MAPA.busca; });
-  var ord = { mov: 0, lig: 1, par: 2, off: 3, sem: 4 };
+  var ord = { mov: 0, lig: 1, par: 2, atr: 3, off: 4, sem: 5 };
   cams.sort(function (a, b) { var va = !!viagemDaPlaca(v, a.placa), vb = !!viagemDaPlaca(v, b.placa); return (vb - va) || (ord[estadoRast(rastDe(a.placa))] - ord[estadoRast(rastDe(b.placa))]) || a.placa.localeCompare(b.placa); });
   return cams.map(function (c) { return linhaRast(c, v); }).join('') || '<div class="vazio" style="padding:18px">Nenhum caminhão nesse filtro.</div>';
 }
