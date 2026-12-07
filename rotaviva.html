@@ -3912,7 +3912,9 @@ function freteCalc(v, f) {
     var vk = nDin(f.valor_km); if (vk === '' && !r.preenchido) vk = FRE_PADRAO.valor_km;
     var ped = nDin(f.pedagio) || 0;
     r.kmCobrado = kmC; r.valorKm = vk; r.pedagio = ped;
-    r.subtotal = kmC !== '' && vk !== '' ? kmC * vk + ped : '';
+    var desl = nDin(f.valor_deslocamento) || 0, outros = nDin(f.outros_valor) || 0;
+    r.deslocamento = desl; r.outros = outros;
+    r.subtotal = (kmC !== '' && vk !== '') || desl || outros ? (kmC !== '' && vk !== '' ? kmC * vk : 0) + ped + desl + outros : '';
     r.descontar = r.preenchido ? f.descontar === 'SIM' || f.descontar === true : true;
     r.desconto = r.descontar && tab !== '' ? tab : 0;
     r.valor = r.subtotal;
@@ -3931,6 +3933,15 @@ function freteCalc(v, f) {
   return r;
 }
 function freteDe(v) { return freteCalc(v, fechDe(v.id)); }
+/** Como chegou no Sub Total: 851 km × 6,00 + pedágio 444,60 + deslocamento 500,00 + outros 100,00 = */
+function freteConta(fr) {
+  var p = [];
+  if (fr.kmCobrado !== '' && fr.valorKm !== '') p.push(fmt(fr.kmCobrado) + ' km × ' + decBR(fr.valorKm));
+  if (fr.pedagio) p.push('pedágio ' + decBR(fr.pedagio));
+  if (fr.deslocamento) p.push('deslocamento ' + decBR(fr.deslocamento));
+  if (fr.outros) p.push('outros ' + decBR(fr.outros));
+  return p.length ? p.join(' + ') + ' = ' : '';
+}
 
 /* Período do fechamento das unidades: dia 25 até dia 24 do mês seguinte. */
 function periodoDe(iso) {
@@ -4074,7 +4085,9 @@ function cartaoFrete(v) {
       (f.contratado || f.n_caminhao ? lin('Contratado', esc([f.contratado, f.n_caminhao].filter(Boolean).join(' | '))) : '') +
       (f.servico ? lin('Serviço', esc(f.servico)) : '') +
       (f.placa_apoio || f.motorista_apoio ? lin('Caminhão', esc([f.placa_apoio, f.motorista_apoio].filter(Boolean).join(' | '))) : '') +
-      lin('Sub Total', (fr.kmCobrado !== '' ? fmt(fr.kmCobrado) + ' km × ' + decBR(fr.valorKm) + (fr.pedagio ? ' + pedágio ' + decBR(fr.pedagio) : '') + ' = ' : '') + reais(fr.subtotal)) +
+      (fr.deslocamento ? lin('Valor do deslocamento', reais(fr.deslocamento)) : '') +
+      (fr.outros ? lin('Outros valores' + (f.outros_desc ? ' (' + esc(f.outros_desc) + ')' : ''), reais(fr.outros)) : '') +
+      lin('Sub Total', freteConta(fr) + reais(fr.subtotal)) +
       (fr.desconto ? lin('Desconto da tabela', '- ' + reais(fr.desconto)) : '') +
       lin('Total', reais(fr.total)) +
       (fr.tipo === 'Terceiro' ? lin('Pago ao terceiro', (fr.kmTerceiro !== '' ? fmt(fr.kmTerceiro) + ' km × ' + decBR(fr.valorKmTerceiro) + (fr.pedagioTerceiro ? ' + pedágio ' + decBR(fr.pedagioTerceiro) : '') + ' = ' : '') + reais(fr.terceiro)) : '') +
@@ -4111,6 +4124,8 @@ function editarFrete(id) {
     campo('servico', 'Carregamento / Deslocamento', pre('servico', ''), ' list="fr-dl-serv" autocomplete="off" placeholder="Ex.: Deslocamento Nuporanga"') +
     '<div class="duas">' + campo('km_cobrado', 'KM cobrado', kmv('km_cobrado', kmRod), num) + campo('valor_km', 'R$ por KM', din('valor_km', fr.preenchido ? '' : FRE_PADRAO.valor_km), dec) + '</div>' +
     campo('pedagio', 'Pedágio (R$)', din('pedagio'), dec + ' placeholder="0,00"') +
+    '<div class="duas">' + campo('valor_deslocamento', 'Deslocamento (R$)', din('valor_deslocamento'), dec + ' placeholder="0,00"') + campo('outros_valor', 'Outros valores (R$)', din('outros_valor'), dec + ' placeholder="0,00"') + '</div>' +
+    campo('outros_desc', 'O que são os outros valores <em>(ex.: diária, chapa, lavagem)</em>', pre('outros_desc', '')) +
     '<label class="fr-chk"><input type="checkbox" id="fr-desc"' + (fr.descontar !== false ? ' checked' : '') + '><span><b>Descontar o frete da tabela' + (fr.un ? ' (' + esc(fr.un) + ': ' + reais(fr.tabela) + ')' : '') + '</b><small>No deslocamento desconta; no carregamento (Guareí, Ipiguá...) não desconta.</small></span></label>' +
     '<div id="fr-b-terc"><div class="duas">' + campo('km_terceiro', 'KM pago ao terceiro', kmv('km_terceiro', ''), num + ' placeholder="igual ao cobrado"') + campo('valor_km_terceiro', 'R$ por KM do terceiro', din('valor_km_terceiro', fr.preenchido ? '' : FRE_PADRAO.valor_km_terceiro), dec) + '</div>' +
     campo('pedagio_terceiro', 'Pedágio pago ao terceiro (R$)', din('pedagio_terceiro'), dec + ' placeholder="0,00"') + '</div>' +
@@ -4164,11 +4179,11 @@ function editarFrete(id) {
   fo.querySelector('#fr-salvar').onclick = function () {
     var d = ler(), out = { viagem_id: v.id, tipo: tipo, descontar: d.descontar };
     var ruim = '';
-    ['frete_manual', 'valor_km', 'pedagio', 'valor_km_terceiro', 'pedagio_terceiro'].forEach(function (k) { var x = nDin(d[k]); if (String(d[k]).trim() && x === '') ruim = k; out[k] = x; });
+    ['frete_manual', 'valor_km', 'pedagio', 'valor_km_terceiro', 'pedagio_terceiro', 'valor_deslocamento', 'outros_valor'].forEach(function (k) { var x = nDin(d[k]); if (String(d[k]).trim() && x === '') ruim = k; out[k] = x; });
     ['km_cobrado', 'km_terceiro'].forEach(function (k) { var bruto = fo.querySelector('[data-fk=' + k + ']').value, x = numero(bruto); if (String(bruto).trim() && (x === '' || isNaN(x))) ruim = k; out[k] = x === '' || isNaN(x) ? '' : Math.round(x); });
-    ['contratado', 'placa_apoio', 'motorista_apoio', 'servico', 'n_caminhao', 'cte', 'obs'].forEach(function (k) { out[k] = String(d[k] || '').trim(); });
+    ['contratado', 'placa_apoio', 'motorista_apoio', 'servico', 'n_caminhao', 'cte', 'obs', 'outros_desc'].forEach(function (k) { out[k] = String(d[k] || '').trim(); });
     if (ruim) { toast('Confira o número digitado (' + ruim.replace(/_/g, ' ') + ').', true); return; }
-    if (tipo !== 'Própria' && (out.valor_km === '' || (out.km_cobrado === '' && kmRod === ''))) { toast('Coloque o KM cobrado e o R$ por KM.', true); return; }
+    if (tipo !== 'Própria' && !out.valor_deslocamento && !out.outros_valor && (out.valor_km === '' || (out.km_cobrado === '' && kmRod === ''))) { toast('Coloque o KM cobrado e o R$ por KM, ou o valor do deslocamento.', true); return; }
     var bt = fo.querySelector('#fr-salvar'); bt.disabled = true;
     gravar('salvarFechamento', { fechamento: out }, 'Frete salvo').then(function () { fecharFolha(); desenhar(); }, function () { bt.disabled = false; });
   };
@@ -4203,14 +4218,14 @@ function baixarFretes(p) {
   res('POR TIPO', r.porTipo);
   lin(['VIAGENS']);
   lin(['Data', 'Viagem', 'Situação', 'Placa', 'Motorista', 'Origem', 'Região', 'Unidade (tabela)', 'Cidades', 'Entregas', 'Pintinhos', 'KM rodado',
-    'Tipo', 'Contratado', 'Nº caminhão', 'Carregamento / Deslocamento', 'Placa apoio/terceiro', 'Motorista apoio/terceiro', 'KM cobrado', 'R$ por KM cobrado', 'Pedágio',
+    'Tipo', 'Contratado', 'Nº caminhão', 'Carregamento / Deslocamento', 'Placa apoio/terceiro', 'Motorista apoio/terceiro', 'KM cobrado', 'R$ por KM cobrado', 'Pedágio', 'Valor do deslocamento', 'Outros valores', 'O que são os outros valores',
     'Valor da tabela', 'Valor da viagem', 'Desconto da tabela', 'Total a cobrar', 'Pago ao terceiro', 'R$ por KM (valor ÷ KM)', 'CTe', 'Observação']);
   r.linhas.slice().sort(function (a, b) { return ordemV(a.v).localeCompare(ordemV(b.v)); }).forEach(function (x) {
     var v = x.v, fr = x.fr, f = fr.f, ap = fr.tipo !== 'Própria', cid = [];
     v.entregas.forEach(function (e) { if (e.cidade && cid.indexOf(e.cidade) < 0) cid.push(e.cidade); });
     lin([br(v.data), v.id, v.status, v.placa || '', motNome(v) || '', v.origem || '', v.regiao || '', fr.un || 'sem tabela', cid.join(', '), v.entregas.length, totalP(v),
       fr.km === null ? '' : fr.km, fr.tipo === 'Própria' ? 'Frota própria' : fr.tipo + (fr.conferir ? ' (estimado)' : ''), ap ? f.contratado || '' : '', ap ? f.n_caminhao || '' : '', ap ? f.servico || '' : '',
-      ap ? f.placa_apoio || '' : '', ap ? f.motorista_apoio || '' : '', ap ? fr.kmCobrado : '', ap ? n2(fr.valorKm) : '', ap ? n2(fr.pedagio) : '',
+      ap ? f.placa_apoio || '' : '', ap ? f.motorista_apoio || '' : '', ap ? fr.kmCobrado : '', ap ? n2(fr.valorKm) : '', ap ? n2(fr.pedagio) : '', ap ? n2(fr.deslocamento) : '', ap ? n2(fr.outros) : '', ap ? f.outros_desc || '' : '',
       n2(fr.tabela), n2(fr.valor), ap ? n2(fr.desconto) : '', n2(fr.total), fr.tipo === 'Terceiro' ? n2(fr.terceiro) : '', n2(fr.porKm), f.cte || '', f.obs || '']);
   });
   var blob = new Blob(['﻿' + L.join('\r\n')], { type: 'text/csv;charset=utf-8' });
