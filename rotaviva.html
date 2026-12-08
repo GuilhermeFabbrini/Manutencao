@@ -589,6 +589,19 @@ details.fe-mot summary::-webkit-details-marker { display: none; }
 .fr-t-propria { background: #E3EEFF; color: #0F4F9C; }
 .fr-t-apoio { background: #ECE8FF; color: #5B45B8; }
 .fr-t-terceiro { background: #FFF0D1; color: #8A4B00; }
+.fr-t-avulso { background: #DDF7EC; color: #0B6B47; }
+.fr-regras .fr-regra { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--linha); font-size: 13.5px; color: var(--tinta-2); }
+.fr-regras .fr-regra:first-of-type { border-top: 0; }
+.fr-regras .fr-regra .fr-tag { flex: none; min-width: 118px; justify-content: center; }
+.fr-regra-txt { margin: 8px 2px 0; font-size: 13px; color: var(--tinta-2); line-height: 1.4; }
+.fr-sug { width: 100%; border: 0; text-align: left; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.fr-bloco { margin-top: 14px; border: 1.5px dashed var(--linha); border-radius: 16px; padding: 10px 12px 4px; }
+.fr-bloco-cab b { display: block; font-size: 14.5px; }
+.fr-bloco-cab small { display: block; color: var(--tinta-3); font-size: 12.5px; margin-top: 1px; }
+.fr-item { display: grid; grid-template-columns: 1.25fr 1fr 40px; gap: 8px; margin-top: 8px; align-items: center; }
+.fr-item .inp { min-height: 44px; padding: 10px 11px; }
+.fr-tira { width: 40px; height: 44px; border: 0; border-radius: 12px; background: var(--fundo); color: var(--tinta-2); display: grid; place-items: center; cursor: pointer; }
+.fr-tira svg { width: 18px; height: 18px; }
 .fr-pend { display: inline-flex; padding: 2px 8px; border-radius: 999px; background: #FDECEC; color: #B42318; font-size: 11.5px; font-weight: 800; }
 .fr-lin { display: flex; width: 100%; gap: 10px; justify-content: space-between; align-items: flex-start; text-align: left; background: none; border: 0; border-top: 1px solid var(--linha); padding: 10px 0; color: inherit; font: inherit; cursor: pointer; }
 .fr-lin:first-of-type { border-top: 0; }
@@ -3847,10 +3860,24 @@ function cartaoEspaco() {
 /* Região do app -> linha da TabelaFretes. Ipiguá usa o valor de Guapiaçu; Nuporanga fica sem tabela (valor digitado). */
 var FRE_REG = [['passos', 'PASSOS'], ['jarinu', 'ITAPETININGA'], ['amparo', 'ITAPETININGA'], ['itapetininga', 'ITAPETININGA'],
   ['uberaba', 'UBERABA'], ['rolandia', 'ROLANDIA'], ['guapiacu', 'GUAPIAÇU'], ['ipigua', 'GUAPIAÇU']];
-var FRE_TIPOS = [['Própria', 'Frota própria'], ['Apoio', 'Apoio'], ['Terceiro', 'Terceiro']];
-var FRE_CLS = { 'Própria': 'fr-t-propria', 'Apoio': 'fr-t-apoio', 'Terceiro': 'fr-t-terceiro' };
+/* Regras de cobrança (dez/2026):
+ * Própria  = saindo de Descalvado com a nossa frota: SÓ o valor fixado na tabela.
+ * Apoio    = viagem de apoio (Nuporanga, Ipiguá...): a unidade emite o frete (CT-e) e passa para nós;
+ *            lançamos o valor do CT-e e cobramos a diferença (deslocamento etc.).
+ * Avulso   = Mercoaves e outros fretes fora da JBS com a nossa frota: KM rodado × R$/km + pedágio.
+ * Terceiro = caminhão de terceiro (continua como era). */
+var FRE_TIPOS = [['Própria', 'Tabela'], ['Apoio', 'Apoio'], ['Avulso', 'Avulso'], ['Terceiro', 'Terceiro']];
+var FRE_NOME = { 'Própria': 'Tabela (Descalvado)', 'Apoio': 'Apoio', 'Avulso': 'Avulso (KM + pedágio)', 'Terceiro': 'Terceiro' };
+var FRE_REGRA = {
+  'Própria': 'Saindo de Descalvado com a nossa frota: vale <b>só o valor da tabela</b> da região.',
+  'Apoio': 'Apoio (Nuporanga, Ipiguá...): a unidade emite o frete e passa para nós. <b>Lance o CT-e com o valor</b> e a diferença (deslocamento, KM, pedágio...) é o que cobramos.',
+  'Avulso': 'Mercoaves e outros fretes fora da JBS, frota nossa: <b>KM da rota × R$ por KM + pedágio</b>.',
+  'Terceiro': 'Caminhão de terceiro: o que cobramos e o que pagamos ao terceiro.'
+};
+var FRE_CLS = { 'Própria': 'fr-t-propria', 'Apoio': 'fr-t-apoio', 'Avulso': 'fr-t-avulso', 'Terceiro': 'fr-t-terceiro' };
 var FRE_PADRAO = { valor_km: 6, valor_km_terceiro: 5 };
-var FRE_SERVICOS = ['Deslocamento Nuporanga', 'Deslocamento Ipiguá', 'Carregamento Guareí', 'Carregamento Ipiguá', 'Carregamento Amparo'];
+var FRE_SERVICOS = ['Deslocamento Nuporanga', 'Deslocamento Ipiguá', 'Carregamento Guareí', 'Carregamento Ipiguá', 'Carregamento Amparo', 'Frete Mercoaves'];
+var FRE_EXTRAS = ['Deslocamento', 'Pedágio', 'Diária', 'Chapa', 'Descarga', 'Estadia', 'Lavagem', 'Vale pedágio'];
 var FRE_F = { tipo: 'todas' };
 
 function freNorm(s) { return chave(s).replace(/[^a-z0-9]/g, ''); }
@@ -3885,26 +3912,85 @@ function reais(n) {
 function decBR(n) { return n === '' || n === null || n === undefined || isNaN(n) ? '' : (Math.round(Number(n) * 100) / 100).toFixed(2).replace('.', ','); }
 function porKmTx(n) { return n === '' || n === null || isNaN(n) ? '-' : 'R$ ' + (Math.round(n * 100) / 100).toFixed(2).replace('.', ',') + '/km'; }
 function saiuV(v) { return v.status === 'Em viagem' || v.status === 'Finalizada'; }
+function origemTipo(v) {
+  var o = freNorm(v && v.origem);
+  if (o.indexOf('mercoaves') >= 0) return 'Avulso';
+  if (o.indexOf('ipigu') >= 0 || o.indexOf('nuporanga') >= 0) return 'Apoio';
+  return '';
+}
 function tipoPadrao(v) {
+  var pelaOrigem = origemTipo(v);
+  if (pelaOrigem) return pelaOrigem;
   if (!v.placa) return 'Própria';
   if (frotaPropria().some(function (c) { return c.placa === v.placa; })) return 'Própria';
   return caminhao(v.placa) ? 'Apoio' : 'Terceiro';
 }
-function freTag(t) { return '<span class="fr-tag ' + (FRE_CLS[t] || '') + '">' + esc(t === 'Própria' ? 'Frota própria' : t) + '</span>'; }
+/** A regra pede outro tipo? (devolve o tipo certo ou '') */
+function foraDaRegra(v, tipo) {
+  var o = origemTipo(v);
+  if (o === 'Avulso' && tipo !== 'Avulso' && tipo !== 'Terceiro') return 'Avulso';
+  if (o === 'Apoio' && tipo === 'Própria') return 'Apoio';
+  if (!o && tipo === 'Avulso' && freNorm(v.origem).indexOf('descalvado') >= 0) return 'Própria';
+  return '';
+}
+function freTag(t) { return '<span class="fr-tag ' + (FRE_CLS[t] || '') + '">' + esc(FRE_NOME[t] || t) + '</span>'; }
+
+/* ---------- Vários CT-es e vários valores na mesma viagem ----------
+ * Na planilha ficam legíveis:  ctes = "22023 = 2380,77; 22024 = 1000,00"   valores_extras = "Diária = 150,00; Chapa = 80,00"
+ * A coluna "cte" continua com os números (22023, 22024) e "outros_valor" com a soma dos valores. */
+function freLimpa(s) { return String(s === undefined || s === null ? '' : s).replace(/[;=]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function freCtes(f) {
+  f = f || {};
+  if (Array.isArray(f._ctes)) return f._ctes;
+  var out = [];
+  if (String(f.ctes || '').trim()) {
+    String(f.ctes).split(';').forEach(function (p) {
+      var a = p.split('='), n = String(a[0] || '').trim(), val = a.length > 1 ? nDin(a.slice(1).join('=').trim()) : '';
+      if (n || val !== '') out.push({ n: n, valor: val });
+    });
+    return out;
+  }
+  String(f.cte || '').split(/[;,\/|]|\s+e\s+/).forEach(function (n) { n = n.trim(); if (n) out.push({ n: n, valor: '' }); });
+  return out;
+}
+function freExtras(f) {
+  f = f || {};
+  if (Array.isArray(f._extras)) return f._extras;
+  var out = [];
+  if (String(f.valores_extras || '').trim()) {
+    String(f.valores_extras).split(';').forEach(function (p) {
+      var a = p.split('='), d = String(a.length > 1 ? a[0] : '').trim(), val = nDin(String(a.length > 1 ? a.slice(1).join('=') : a[0]).trim());
+      if (d || val !== '') out.push({ desc: d, valor: val });
+    });
+    return out;
+  }
+  var ov = nDin(f.outros_valor);
+  if (ov !== '' && ov !== 0) out.push({ desc: String(f.outros_desc || 'Outros').trim(), valor: ov });
+  return out;
+}
+function somaLista(l) { return l.reduce(function (s, x) { return s + (nDin(x.valor) || 0); }, 0); }
+function txtCtes(l) { return l.filter(function (x) { return x.n || x.valor !== ''; }).map(function (x) { return freLimpa(x.n) + (x.valor !== '' ? ' = ' + decBR(x.valor) : ''); }).join('; '); }
+function txtExtras(l) { return l.filter(function (x) { return x.valor !== '' && x.valor !== 0; }).map(function (x) { return (freLimpa(x.desc) || 'Outros') + ' = ' + decBR(x.valor); }).join('; '); }
+function numsCtes(l) { return l.map(function (x) { return String(x.n || '').trim(); }).filter(Boolean).join(', '); }
 
 /** Conta tudo de uma viagem. f = linha do FechamentoFretes (ou o que está no formulário). */
 function freteCalc(v, f) {
   f = f || {};
   var un = unidadeDe(v.regiao), guard = f.unidade === un && nDin(f.valor_tabela) !== '' ? nDin(f.valor_tabela) : '';
   var tab = guard !== '' ? guard : tabelaFrete(un);
+  var ctes = freCtes(f), extras = freExtras(f);
   var r = {
     f: f, un: un, tabela: tab, tabelaGuardada: guard !== '', tipo: f.tipo || tipoPadrao(v), preenchido: !!f.atualizado_por,
     km: v.km_rodado !== '' && v.km_rodado !== null && v.km_rodado !== undefined ? Number(v.km_rodado) || 0 : null,
-    subtotal: '', desconto: 0, total: '', terceiro: '', valor: '', manual: '', kmBase: null
+    subtotal: '', desconto: 0, total: '', terceiro: '', valor: '', manual: '', kmBase: null,
+    ctes: ctes, somaCtes: somaLista(ctes), ctesComValor: ctes.filter(function (x) { return x.valor !== ''; }).length,
+    extras: extras, somaExtras: somaLista(extras), difCte: '', descBase: ''
   };
   if (r.tipo === 'Própria') {
     r.manual = nDin(f.frete_manual);
-    r.valor = r.manual !== '' ? r.manual : tab;
+    var base = r.manual !== '' ? r.manual : tab;
+    r.base = base;
+    r.valor = base !== '' ? base + r.somaExtras : (r.somaExtras ? r.somaExtras : '');
     r.total = r.valor;
     r.kmBase = r.km;
   } else {
@@ -3912,13 +3998,25 @@ function freteCalc(v, f) {
     var vk = nDin(f.valor_km); if (vk === '' && !r.preenchido) vk = FRE_PADRAO.valor_km;
     var ped = nDin(f.pedagio) || 0;
     r.kmCobrado = kmC; r.valorKm = vk; r.pedagio = ped;
-    var desl = nDin(f.valor_deslocamento) || 0, outros = nDin(f.outros_valor) || 0;
-    r.deslocamento = desl; r.outros = outros;
-    r.subtotal = (kmC !== '' && vk !== '') || desl || outros ? (kmC !== '' && vk !== '' ? kmC * vk : 0) + ped + desl + outros : '';
-    r.descontar = r.preenchido ? f.descontar === 'SIM' || f.descontar === true : true;
-    r.desconto = r.descontar && tab !== '' ? tab : 0;
-    r.valor = r.subtotal;
-    r.total = r.subtotal !== '' ? r.subtotal - r.desconto : '';
+    var desl = nDin(f.valor_deslocamento) || 0;
+    r.deslocamento = desl; r.outros = r.somaExtras;
+    var temKm = kmC !== '' && vk !== '';
+    r.subtotal = temKm || desl || r.somaExtras || ped ? (temKm ? kmC * vk : 0) + ped + desl + r.somaExtras : '';
+    if (r.tipo === 'Avulso') {
+      r.descontar = false;
+      r.desconto = 0;
+    } else {
+      r.descontar = r.preenchido ? f.descontar === 'SIM' || f.descontar === true : true;
+      // desconta o que a unidade já emitiu: valor dos CT-es; sem CT-e com valor, a tabela (como era antes)
+      if (r.descontar) {
+        if (r.somaCtes) { r.desconto = r.somaCtes; r.descBase = 'CT-e'; }
+        else if (tab !== '') { r.desconto = tab; r.descBase = 'tabela'; }
+      }
+    }
+    r.total = r.subtotal !== '' ? r.subtotal - r.desconto : (r.somaCtes && !r.descontar ? 0 : '');
+    // valor da viagem: com desconto o Sub Total já é a viagem inteira; sem desconto, soma o CT-e da unidade + o que cobramos
+    if (r.tipo === 'Apoio' || r.tipo === 'Terceiro') r.valor = r.descontar ? r.subtotal : (r.subtotal !== '' || r.somaCtes ? (r.subtotal || 0) + r.somaCtes : '');
+    else r.valor = r.subtotal;
     if (r.tipo === 'Terceiro') {
       var kmT = nDin(f.km_terceiro); if (kmT === '') kmT = kmC;
       var vkt = nDin(f.valor_km_terceiro); if (vkt === '' && !r.preenchido) vkt = FRE_PADRAO.valor_km_terceiro;
@@ -3928,19 +4026,28 @@ function freteCalc(v, f) {
     }
     r.kmBase = r.km !== null && r.km > 0 ? r.km : (kmC !== '' ? kmC : null);
   }
+  // conferência: CT-es lançados x valor que a regra dá (tabela ou KM + pedágio)
+  if (r.ctesComValor && (r.tipo === 'Própria' || r.tipo === 'Avulso') && r.valor !== '') {
+    var d = Math.round((r.somaCtes - r.valor) * 100) / 100;
+    if (Math.abs(d) >= 0.01) r.difCte = d;
+  }
   r.porKm = r.valor !== '' && r.kmBase ? r.valor / r.kmBase : '';
   r.conferir = r.tipo !== 'Própria' && !r.preenchido;
+  r.regra = foraDaRegra(v, r.tipo);
   return r;
 }
 function freteDe(v) { return freteCalc(v, fechDe(v.id)); }
-/** Como chegou no Sub Total: 851 km × 6,00 + pedágio 444,60 + deslocamento 500,00 + outros 100,00 = */
+/** Como chegou no Sub Total: 851 km × 6,00 + pedágio 444,60 + deslocamento 500,00 + diária 150,00 = */
 function freteConta(fr) {
   var p = [];
   if (fr.kmCobrado !== '' && fr.valorKm !== '') p.push(fmt(fr.kmCobrado) + ' km × ' + decBR(fr.valorKm));
   if (fr.pedagio) p.push('pedágio ' + decBR(fr.pedagio));
   if (fr.deslocamento) p.push('deslocamento ' + decBR(fr.deslocamento));
-  if (fr.outros) p.push('outros ' + decBR(fr.outros));
+  (fr.extras || []).forEach(function (x) { if (nDin(x.valor)) p.push(String(x.desc || 'outros').toLowerCase() + ' ' + decBR(nDin(x.valor))); });
   return p.length ? p.join(' + ') + ' = ' : '';
+}
+function ctesTx(fr) {
+  return fr.ctes.map(function (x) { return esc(x.n || 'sem nº') + (x.valor !== '' ? ' (' + reais(x.valor) + ')' : ''); }).join(', ');
 }
 
 /* Período do fechamento das unidades: dia 25 até dia 24 do mês seguinte. */
@@ -3962,9 +4069,10 @@ function periodoEscolhido() {
 }
 
 function somaFretes(arr) {
-  var o = { n: 0, km: 0, valor: 0, valorComKm: 0, kmComValor: 0, total: 0, terceiro: 0, semValor: 0, pint: 0, entregas: 0 };
+  var o = { n: 0, km: 0, valor: 0, valorComKm: 0, kmComValor: 0, total: 0, terceiro: 0, semValor: 0, pint: 0, entregas: 0, ctes: 0, nCtes: 0, extras: 0 };
   arr.forEach(function (x) {
     o.n++; o.pint += totalP(x.v); o.entregas += x.v.entregas.length;
+    o.ctes += x.fr.somaCtes; o.nCtes += x.fr.ctes.length; o.extras += x.fr.somaExtras;
     if (x.fr.kmBase) o.km += x.fr.kmBase;
     if (x.fr.valor !== '') {
       o.valor += x.fr.valor;
@@ -3992,7 +4100,11 @@ function resumoFretes(p) {
     porTipo: agrupa(function (x) { return x.fr.tipo; }),
     semValor: linhas.filter(function (x) { return x.fr.valor === ''; }),
     conferir: linhas.filter(function (x) { return x.fr.conferir; }),
-    semKm: linhas.filter(function (x) { return !x.fr.kmBase; })
+    semKm: linhas.filter(function (x) { return !x.fr.kmBase; }),
+    semCte: linhas.filter(function (x) { return !x.fr.ctes.length && x.v.status === 'Finalizada'; }),
+    apoioSemValorCte: linhas.filter(function (x) { return x.fr.tipo === 'Apoio' && x.fr.preenchido && x.fr.ctes.length && !x.fr.ctesComValor; }),
+    difCte: linhas.filter(function (x) { return x.fr.difCte !== ''; }),
+    regra: linhas.filter(function (x) { return x.fr.regra; })
   };
 }
 
@@ -4007,9 +4119,18 @@ TELAS.fechamento = function () {
     '<div class="kpi fr-kpi-valor"><small>Valor das viagens</small><b class="num">' + reais(t.valor) + '</b><span>' + (t.n ? 'média de ' + reais(t.valor / t.n) + ' por viagem' : 'nenhuma viagem saiu ainda') + '</span></div>' +
     '<div class="kpi"><small>Viagens que saíram</small><b class="num">' + t.n + '</b><span>' + (r.aSair.length ? r.aSair.length + ' programada' + (r.aSair.length > 1 ? 's' : '') + ' ainda vão sair' : 'nenhuma programada a sair') + '</span></div>' +
     '<div class="kpi"><small>KM rodados</small><b class="num">' + fmt(t.km) + '</b><span>' + (r.semKm.length ? r.semKm.length + ' viage' + (r.semKm.length > 1 ? 'ns' : 'm') + ' sem KM' : 'todas com KM') + '</span></div>' +
+    '<div class="kpi"><small>Total a cobrar</small><b class="num" style="font-size:20px">' + reais(t.total) + '</b><span>tabela + diferenças + avulsos</span></div>' +
+    '<div class="kpi"><small>CT-es lançados</small><b class="num">' + t.nCtes + '</b><span>' + (t.ctes ? reais(t.ctes) + ' em CT-e' : 'sem valor de CT-e') + '</span></div>' +
     '<div class="kpi" style="grid-column:span 2"><small>R$ por KM (média do período)</small><b class="num">' + porKmTx(t.porKm).replace('/km', '') + '</b><span>valor da viagem ÷ KM rodado</span></div></div>';
-  if (r.semValor.length) s += '<p class="aviso-res" data-ffiltro="semvalor" style="cursor:pointer">' + ic('alerta') + r.semValor.length + (r.semValor.length > 1 ? ' viagens sem valor de frete' : ' viagem sem valor de frete') + ' (região sem tabela, como Nuporanga). Toque para ver e digitar o valor.</p>';
-  if (r.conferir.length) s += '<p class="aviso-res" data-ffiltro="conferir" style="cursor:pointer">' + ic('alerta') + r.conferir.length + (r.conferir.length > 1 ? ' viagens de apoio/terceiro' : ' viagem de apoio/terceiro') + ' com valor estimado (KM rodado × R$ ' + decBR(FRE_PADRAO.valor_km) + '). Toque para preencher contratado, KM, pedágio e CTe.</p>';
+  // regras de cobrança
+  s += '<div class="grafico fr-regras"><h3>Como cada viagem é cobrada</h3>' + ['Própria', 'Apoio', 'Avulso'].map(function (k) { return '<div class="fr-regra">' + freTag(k) + '<span>' + FRE_REGRA[k] + '</span></div>'; }).join('') + '</div>';
+  var aviso = function (lista, filtro, um, varios, resto) { return lista.length ? '<p class="aviso-res" data-ffiltro="' + filtro + '" style="cursor:pointer">' + ic('alerta') + lista.length + ' ' + (lista.length > 1 ? varios : um) + resto + '</p>' : ''; };
+  s += aviso(r.regra, 'regra', 'viagem lançada', 'viagens lançadas', ' com tipo diferente da regra (ex.: Mercoaves como tabela, saída de Ipiguá/Nuporanga como tabela). Toque para ver.');
+  s += aviso(r.semValor, 'semvalor', 'viagem sem valor de frete', 'viagens sem valor de frete', ' (região sem tabela, como Nuporanga). Toque para ver e digitar o valor.');
+  s += aviso(r.conferir, 'conferir', 'viagem de apoio/avulso/terceiro', 'viagens de apoio/avulso/terceiro', ' com valor estimado (KM rodado × R$ ' + decBR(FRE_PADRAO.valor_km) + '). Toque para lançar CT-es, KM e pedágio.');
+  s += aviso(r.apoioSemValorCte, 'apoiocte', 'viagem de apoio', 'viagens de apoio', ' com CT-e sem valor. Coloque o valor do CT-e que a unidade emitiu para a diferença sair certa.');
+  s += aviso(r.difCte, 'difcte', 'viagem', 'viagens', ' com CT-e diferente do valor da regra (tabela ou KM + pedágio). Toque para conferir.');
+  s += aviso(r.semCte, 'semcte', 'viagem finalizada', 'viagens finalizadas', ' sem CT-e lançado.');
   s += '<button class="btn cheio" id="fr-csv" style="margin:12px 0 2px">' + ic('planilha') + 'Baixar o fechamento de fretes (Excel)</button>';
 
   var bloco = function (titulo, sub, grupos, nome) {
@@ -4023,23 +4144,31 @@ TELAS.fechamento = function () {
   };
   s += bloco('Por unidade (região)', 'Valor da tabela de fretes por viagem. Ipiguá entra como Guapiaçu.', r.porUnidade, function (g) { return esc(g.chave); });
   s += bloco('Por caminhão', 'Quanto cada placa rodou e faturou no período.', r.porCaminhao, function (g) { return g.chave === 'Sem placa' ? '<span class="falta">sem placa</span>' : placaHtml(g.chave); });
-  if (r.porTipo.length) s += '<div class="grafico"><h3>Por tipo de frete</h3><p>Apoio e terceiro: total já com o desconto da tabela, quando marcado.</p>' + r.porTipo.map(function (g) {
+  if (r.porTipo.length) s += '<div class="grafico"><h3>Por tipo de frete</h3><p>Apoio: diferença a cobrar já com o desconto do CT-e da unidade (ou da tabela, quando não tem CT-e com valor).</p>' + r.porTipo.map(function (g) {
     return '<div class="res-lin"><div class="res-top"><span class="res-nome">' + freTag(g.chave) + '</span><b class="num">' + reais(g.valor) + '</b></div><small>' + plural(g.n, 'viagem', 'viagens') + ' | ' + fmt(g.km) + ' km' +
-      (g.chave !== 'Própria' ? ' | total a cobrar ' + reais(g.total) : '') + (g.chave === 'Terceiro' ? ' | pago ao terceiro ' + reais(g.terceiro) : '') + '</small></div>';
+      (g.chave === 'Apoio' || g.chave === 'Terceiro' ? ' | diferença a cobrar ' + reais(g.total) : '') + (g.ctes ? ' | CT-es ' + reais(g.ctes) : '') + (g.chave === 'Terceiro' ? ' | pago ao terceiro ' + reais(g.terceiro) : '') + '</small></div>';
   }).join('') + '</div>';
 
   // lista de viagens
-  var fs = [['todas', 'Todas'], ['Própria', 'Frota própria'], ['Apoio', 'Apoio'], ['Terceiro', 'Terceiro']];
+  var fs = [['todas', 'Todas'], ['Própria', 'Tabela'], ['Apoio', 'Apoio'], ['Avulso', 'Avulso'], ['Terceiro', 'Terceiro']];
+  if (r.regra.length) fs.push(['regra', 'Fora da regra']);
   if (r.semValor.length) fs.push(['semvalor', 'Sem valor']);
   if (r.conferir.length) fs.push(['conferir', 'A preencher']);
+  if (r.apoioSemValorCte.length) fs.push(['apoiocte', 'CT-e sem valor']);
+  if (r.difCte.length) fs.push(['difcte', 'CT-e diferente']);
+  if (r.semCte.length) fs.push(['semcte', 'Sem CT-e']);
   if (!fs.some(function (x) { return x[0] === FRE_F.tipo; })) FRE_F.tipo = 'todas';
   var lista = r.linhas.filter(function (x) {
     if (FRE_F.tipo === 'todas') return true;
     if (FRE_F.tipo === 'semvalor') return x.fr.valor === '';
     if (FRE_F.tipo === 'conferir') return x.fr.conferir;
+    if (FRE_F.tipo === 'regra') return !!x.fr.regra;
+    if (FRE_F.tipo === 'apoiocte') return r.apoioSemValorCte.indexOf(x) >= 0;
+    if (FRE_F.tipo === 'difcte') return x.fr.difCte !== '';
+    if (FRE_F.tipo === 'semcte') return r.semCte.indexOf(x) >= 0;
     return x.fr.tipo === FRE_F.tipo;
   }).slice().sort(function (a, b) { return ordemV(b.v).localeCompare(ordemV(a.v)); });
-  s += '<div class="grafico" id="fr-viagens"><h3>Viagens do período</h3><p>Toque na viagem para lançar o frete de apoio/terceiro, mudar o valor ou colocar o CTe.</p>' +
+  s += '<div class="grafico" id="fr-viagens"><h3>Viagens do período</h3><p>Toque na viagem para escolher o tipo, lançar um ou mais CT-es e outros valores.</p>' +
     '<div class="chips">' + fs.map(function (x) { return '<button class="chip' + (FRE_F.tipo === x[0] ? ' on' : '') + '" data-ftipo="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
     (lista.length ? lista.map(function (x) { return linhaFrete(x.v, x.fr); }).join('') : '<p class="fraco">Nenhuma viagem aqui.</p>') + '</div>';
 
@@ -4063,41 +4192,60 @@ TELAS.fechamento.depois = function (r, el) {
 function linhaFrete(v, fr) {
   var cid = [];
   v.entregas.forEach(function (e) { if (e.cidade && cid.indexOf(e.cidade) < 0) cid.push(e.cidade); });
+  var nums = fr.ctes.map(function (x) { return x.n; }).filter(Boolean);
   return '<button type="button" class="fr-lin" data-frete="' + esc(v.id) + '"><span class="fr-esq"><b>' + esc(diaCurto(v.data)) + ' | ' + esc(v.regiao || 'Sem região') + '</b>' +
-    '<small>' + (v.placa ? '<span class="fe-pl">' + esc(v.placa) + '</span> ' : '') + esc(motApe(v) || 'sem motorista') + ' | ' + esc(cid.join(', ') || '-') + '</small>' +
-    '<small>' + freTag(fr.tipo) + (fr.f.contratado ? ' ' + esc(fr.f.contratado) : '') + (fr.conferir ? ' <span class="fr-pend">a preencher</span>' : '') + (fr.f.cte ? ' | CTe ' + esc(fr.f.cte) : '') + (v.status === 'Em viagem' ? ' | em viagem' : '') + '</small></span>' +
-    '<span class="fr-dir"><b class="num' + (fr.valor === '' ? ' falta' : '') + '">' + (fr.valor === '' ? 'sem valor' : reais(fr.valor)) + '</b><small>' + (fr.kmBase ? fmt(fr.kmBase) + ' km' : 'sem KM') + '</small><small>' + porKmTx(fr.porKm) + '</small></span></button>';
+    '<small>' + (v.placa ? '<span class="fe-pl">' + esc(v.placa) + '</span> ' : '') + esc(motApe(v) || 'sem motorista') + ' | ' + esc(origemCurta(v.origem) || '-') + ' → ' + esc(cid.join(', ') || '-') + '</small>' +
+    '<small>' + freTag(fr.tipo) + (fr.f.contratado ? ' ' + esc(fr.f.contratado) : '') + (fr.conferir ? ' <span class="fr-pend">a preencher</span>' : '') + (fr.regra ? ' <span class="fr-pend">regra: ' + esc(FRE_NOME[fr.regra]) + '</span>' : '') +
+    (nums.length ? ' | CTe ' + esc(nums.join(', ')) : '') + (fr.difCte !== '' ? ' <span class="fr-pend">CT-e ' + (fr.difCte > 0 ? '+' : '') + decBR(fr.difCte) + '</span>' : '') + (v.status === 'Em viagem' ? ' | em viagem' : '') + '</small></span>' +
+    '<span class="fr-dir"><b class="num' + (fr.valor === '' ? ' falta' : '') + '">' + (fr.valor === '' ? 'sem valor' : reais(fr.valor)) + '</b>' +
+    (fr.tipo === 'Apoio' && fr.total !== '' ? '<small>cobrar ' + reais(fr.total) + '</small>' : '') +
+    '<small>' + (fr.kmBase ? fmt(fr.kmBase) + ' km' : 'sem KM') + '</small><small>' + porKmTx(fr.porKm) + '</small></span></button>';
 }
 
 /* ---------- Cartão "Frete" dentro da viagem (só o analista) ---------- */
 function cartaoFrete(v) {
   if (!analista() || v.status === 'Cancelada') return '';
   var fr = freteDe(v), f = fr.f;
+  var lin = function (a, b) { return '<div class="fr-l"><span>' + a + '</span><b>' + b + '</b></div>'; };
   var s = '<div class="secao"><h2>Frete</h2><a href="#fechamento">Fechamento de fretes</a></div><div class="cartao fr-card">' +
     '<div class="fr-cab">' + freTag(fr.tipo) + '<span class="fraco">' + (fr.un ? 'Tabela ' + esc(fr.un) + ': ' + reais(fr.tabela) + (fr.tabelaGuardada ? ' (valor do dia da saída)' : '') : 'Região sem tabela de frete') + '</span></div>' +
     '<div class="km-bloco" style="margin-top:10px"><div><small>Valor da viagem</small><b class="num' + (fr.valor === '' ? ' falta' : '') + '">' + (fr.valor === '' ? 'sem valor' : reais(fr.valor)) + '</b></div>' +
     '<div><small>KM ' + (fr.km !== null && fr.km > 0 ? 'rodado' : fr.kmBase ? 'cobrado' : 'rodado') + '</small><b class="num">' + (fr.kmBase ? fmt(fr.kmBase) : '-') + '</b></div>' +
     '<div class="rodado"><small>R$ por KM</small><b class="num">' + (fr.porKm === '' ? '-' : decBR(fr.porKm)) + '</b></div></div>';
-  if (fr.tipo === 'Própria' && fr.manual !== '') s += '<p class="fraco" style="margin:8px 0 0">Valor digitado por você (a tabela daria ' + reais(fr.tabela) + ').</p>';
-  if (fr.tipo !== 'Própria') {
-    var lin = function (a, b) { return '<div class="fr-l"><span>' + a + '</span><b>' + b + '</b></div>'; };
+  if (fr.regra) s += '<p class="aviso-res">' + ic('alerta') + 'Pela regra esta viagem (' + esc(v.origem || '') + ') é ' + esc(FRE_NOME[fr.regra]) + '. Toque em Editar frete para trocar.</p>';
+  if (fr.tipo === 'Própria') {
+    if (fr.manual !== '') s += '<p class="fraco" style="margin:8px 0 0">Valor digitado por você (a tabela daria ' + reais(fr.tabela) + ').</p>';
+    if (fr.extras.length) s += '<div class="fr-linhas">' + lin('Tabela', reais(fr.base)) + fr.extras.map(function (x) { return lin(esc(x.desc || 'Outros'), reais(nDin(x.valor))); }).join('') + lin('Valor da viagem', reais(fr.valor)) + '</div>';
+  } else {
     s += '<div class="fr-linhas">' +
       (f.contratado || f.n_caminhao ? lin('Contratado', esc([f.contratado, f.n_caminhao].filter(Boolean).join(' | '))) : '') +
-      (f.servico ? lin('Serviço', esc(f.servico)) : '') +
+      (f.servico ? lin(fr.tipo === 'Avulso' ? 'Cliente / serviço' : 'Serviço', esc(f.servico)) : '') +
       (f.placa_apoio || f.motorista_apoio ? lin('Caminhão', esc([f.placa_apoio, f.motorista_apoio].filter(Boolean).join(' | '))) : '') +
       (fr.deslocamento ? lin('Valor do deslocamento', reais(fr.deslocamento)) : '') +
-      (fr.outros ? lin('Outros valores' + (f.outros_desc ? ' (' + esc(f.outros_desc) + ')' : ''), reais(fr.outros)) : '') +
+      fr.extras.map(function (x) { return lin(esc(x.desc || 'Outros'), reais(nDin(x.valor))); }).join('') +
       lin('Sub Total', freteConta(fr) + reais(fr.subtotal)) +
-      (fr.desconto ? lin('Desconto da tabela', '- ' + reais(fr.desconto)) : '') +
-      lin('Total', reais(fr.total)) +
+      (fr.desconto ? lin('Desconto ' + (fr.descBase === 'CT-e' ? 'dos CT-es da unidade' : 'da tabela'), '- ' + reais(fr.desconto)) : '') +
+      (fr.tipo === 'Avulso' ? lin('Total a cobrar', reais(fr.total)) : lin('Diferença a cobrar', reais(fr.total))) +
+      ((fr.tipo === 'Apoio' || fr.tipo === 'Terceiro') && !fr.descontar && fr.somaCtes ? lin('CT-es da unidade + diferença', reais(fr.valor)) : '') +
       (fr.tipo === 'Terceiro' ? lin('Pago ao terceiro', (fr.kmTerceiro !== '' ? fmt(fr.kmTerceiro) + ' km × ' + decBR(fr.valorKmTerceiro) + (fr.pedagioTerceiro ? ' + pedágio ' + decBR(fr.pedagioTerceiro) : '') + ' = ' : '') + reais(fr.terceiro)) : '') +
       '</div>';
-    if (fr.conferir) s += '<p class="aviso-res">' + ic('alerta') + 'Valor estimado pelo KM rodado. Preencha os dados do ' + fr.tipo.toLowerCase() + '.</p>';
+    if (fr.conferir) s += '<p class="aviso-res">' + ic('alerta') + 'Valor estimado pelo KM rodado. Preencha os dados do frete (' + esc(FRE_NOME[fr.tipo]) + ').</p>';
   }
-  if (f.cte || f.obs) s += '<p class="fraco" style="margin:8px 0 0">' + (f.cte ? 'CTe ' + esc(f.cte) : '') + (f.cte && f.obs ? ' | ' : '') + esc(f.obs || '') + '</p>';
+  if (fr.ctes.length) s += '<div class="fr-linhas">' + fr.ctes.map(function (x, i) { return lin('CTe ' + (fr.ctes.length > 1 ? (i + 1) : ''), esc(x.n || 'sem nº') + (x.valor !== '' ? ' | ' + reais(x.valor) : '')); }).join('') +
+    (fr.ctes.length > 1 && fr.ctesComValor ? lin('Soma dos CT-es', reais(fr.somaCtes)) : '') + '</div>';
+  if (fr.difCte !== '') s += '<p class="aviso-res">' + ic('alerta') + 'Os CT-es somam ' + reais(fr.somaCtes) + ' e a regra dá ' + reais(fr.valor) + ' (diferença ' + reais(fr.difCte) + ').</p>';
+  if (f.obs) s += '<p class="fraco" style="margin:8px 0 0">' + esc(f.obs) + '</p>';
   s += '<button class="btn cheio" style="margin-top:10px" data-frete="' + esc(v.id) + '">' + ic('lapis') + (fr.preenchido ? 'Editar frete' : 'Preencher frete') + '</button>' +
     '<small class="fr-so">Só você vê esta parte. Motorista e supervisor não enxergam valores.</small></div>';
   return s;
+}
+
+/* Rota no Google Maps para conferir o KM (sai da origem, passa pelas cidades e volta). */
+function linkRotaFrete(v) {
+  var k = chave(v.origem), o = k.indexOf('zanqueta') >= 0 || k.indexOf('guarei') >= 0 ? 'Guareí, SP' : k.indexOf('ipigu') >= 0 ? 'Ipiguá, SP' : k.indexOf('nuporanga') >= 0 ? 'Nuporanga, SP' : 'Descalvado, SP';
+  var cid = []; (v.entregas || []).forEach(function (e) { if (e.cidade && cid.indexOf(e.cidade) < 0) cid.push(e.cidade); });
+  var ps = [o].concat(cid).concat([o]);
+  return 'https://www.google.com/maps/dir/' + ps.map(function (p) { return encodeURIComponent(p + (p.indexOf(',') < 0 ? ', Brasil' : '')); }).join('/');
 }
 
 /* ---------- Folha para preencher o frete ---------- */
@@ -4108,66 +4256,111 @@ function editarFrete(id) {
   var pre = function (k, padrao) { return f[k] !== undefined && f[k] !== null && f[k] !== '' ? f[k] : padrao; };
   var din = function (k, padrao) { var x = nDin(pre(k, '')); return x !== '' ? decBR(x) : (padrao === undefined ? '' : decBR(padrao)); };
   var kmv = function (k, padrao) { var x = nDin(pre(k, '')); return x !== '' ? fmt(x) : (padrao === '' || padrao === null || padrao === undefined ? '' : fmt(padrao)); };
-  var campo = function (k, rot, val, extra) { return '<label class="campo"><span>' + rot + '</span><input class="inp" data-semfoco="1" data-fk="' + k + '" value="' + esc(val) + '"' + (extra || '') + '></label>'; };
+  var campo = function (k, rot, val, extra, idRot) { return '<label class="campo"' + (idRot ? ' id="' + idRot + '"' : '') + '><span>' + rot + '</span><input class="inp" data-semfoco="1" data-fk="' + k + '" value="' + esc(val) + '"' + (extra || '') + '></label>'; };
   var dec = ' inputmode="decimal" autocomplete="off"', num = ' inputmode="numeric" autocomplete="off"';
   var contr = {}; (DB.fechamento || []).forEach(function (x) { if (x.contratado) contr[x.contratado] = 1; }); contr.RUDI = 1;
   var serv = {}; FRE_SERVICOS.forEach(function (x) { serv[x] = 1; }); (DB.fechamento || []).forEach(function (x) { if (x.servico) serv[x.servico] = 1; });
+  var ext = {}; FRE_EXTRAS.forEach(function (x) { ext[x] = 1; }); (DB.fechamento || []).forEach(function (x) { freExtras(x).forEach(function (e) { if (e.desc) ext[e.desc] = 1; }); });
   var kmRod = fr.km !== null && fr.km > 0 ? fr.km : '';
-  var html = '<h2>Frete da viagem</h2><p class="mudo" style="margin:2px 0 6px">' + esc(v.id) + ' | ' + esc(dataBRc(v.data)) + ' | ' + esc(v.regiao || 'sem região') + (fr.un ? ' (tabela ' + esc(fr.un) + ')' : '') + ' | ' + esc(v.placa || 'sem placa') + (kmRod !== '' ? ' | ' + fmt(kmRod) + ' km rodados' : '') + '</p>' +
+  var linCte = function (x) { return '<div class="fr-item" data-cte><input class="inp" data-semfoco="1" data-cn placeholder="Nº do CT-e" value="' + esc(x.n || '') + '"' + num + '><input class="inp" data-semfoco="1" data-cv placeholder="Valor R$" value="' + esc(x.valor !== '' && x.valor !== undefined ? decBR(x.valor) : '') + '"' + dec + '><button type="button" class="fr-tira" data-tira aria-label="Tirar">' + ic('x') + '</button></div>'; };
+  var linExt = function (x) { return '<div class="fr-item" data-ext><input class="inp" data-semfoco="1" data-ed list="fr-dl-ext" placeholder="O que é (ex.: Diária)" value="' + esc(x.desc || '') + '" autocomplete="off"><input class="inp" data-semfoco="1" data-ev placeholder="Valor R$" value="' + esc(x.valor !== '' && x.valor !== undefined ? decBR(x.valor) : '') + '"' + dec + '><button type="button" class="fr-tira" data-tira aria-label="Tirar">' + ic('x') + '</button></div>'; };
+  var ctes0 = fr.ctes.length ? fr.ctes : [{ n: '', valor: '' }];
+  var html = '<h2>Frete da viagem</h2><p class="mudo" style="margin:2px 0 6px">' + esc(v.id) + ' | ' + esc(dataBRc(v.data)) + ' | ' + esc(v.origem || '') + ' → ' + esc(v.regiao || 'sem região') + (fr.un ? ' (tabela ' + esc(fr.un) + ')' : '') + ' | ' + esc(v.placa || 'sem placa') + (kmRod !== '' ? ' | ' + fmt(kmRod) + ' km rodados' : '') + '</p>' +
     '<div class="seg" id="fr-tipo" style="margin-top:8px">' + FRE_TIPOS.map(function (t) { return '<button type="button" data-ft="' + t[0] + '" class="' + (t[0] === tipo ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+    '<p class="fr-regra-txt" id="fr-regra"></p>' +
+    '<div id="fr-sugere"></div>' +
     '<div id="fr-b-propria">' +
     '<div class="fr-info">' + (fr.un ? 'Valor pela tabela (' + esc(fr.un) + '): <b>' + reais(fr.tabela) + '</b>' + (fr.tabelaGuardada ? '<small>guardado no dia em que a viagem saiu</small>' : '<small>tabela atual da planilha</small>') : 'Esta região não tem valor na tabela. Digite o valor abaixo.') + '</div>' +
     campo('frete_manual', fr.un ? 'Valor diferente da tabela <em>(opcional, deixe vazio para usar a tabela)</em>' : 'Valor do frete (R$)', din('frete_manual'), dec + ' placeholder="' + (fr.tabela !== '' ? decBR(fr.tabela) : '0,00') + '"') + '</div>' +
     '<div id="fr-b-apoio">' +
-    '<div class="duas">' + campo('contratado', 'Contratado', pre('contratado', tipo === 'Apoio' ? 'RUDI' : ''), ' list="fr-dl-contr" autocomplete="off"') + campo('n_caminhao', 'Nº caminhão <em>(ex.: 4º Caminhão)</em>', pre('n_caminhao', '')) + '</div>' +
-    '<div class="duas">' + campo('placa_apoio', 'Placa', pre('placa_apoio', v.placa || ''), ' autocomplete="off" style="text-transform:uppercase"') + campo('motorista_apoio', 'Motorista', pre('motorista_apoio', motNome(v) || '')) + '</div>' +
-    campo('servico', 'Carregamento / Deslocamento', pre('servico', ''), ' list="fr-dl-serv" autocomplete="off" placeholder="Ex.: Deslocamento Nuporanga"') +
+    '<div class="duas" id="fr-contr">' + campo('contratado', 'Contratado', pre('contratado', tipo === 'Apoio' ? 'RUDI' : ''), ' list="fr-dl-contr" autocomplete="off"') + campo('n_caminhao', 'Nº caminhão <em>(ex.: 4º Caminhão)</em>', pre('n_caminhao', '')) + '</div>' +
+    '<div class="duas" id="fr-cam">' + campo('placa_apoio', 'Placa', pre('placa_apoio', v.placa || ''), ' autocomplete="off" style="text-transform:uppercase"') + campo('motorista_apoio', 'Motorista', pre('motorista_apoio', motNome(v) || '')) + '</div>' +
+    campo('servico', 'Carregamento / Deslocamento', pre('servico', tipo === 'Avulso' && origemTipo(v) === 'Avulso' ? 'Frete ' + (v.origem || '') : ''), ' list="fr-dl-serv" autocomplete="off" placeholder="Ex.: Deslocamento Nuporanga"', 'fr-serv') +
     '<div class="duas">' + campo('km_cobrado', 'KM cobrado', kmv('km_cobrado', kmRod), num) + campo('valor_km', 'R$ por KM', din('valor_km', fr.preenchido ? '' : FRE_PADRAO.valor_km), dec) + '</div>' +
-    campo('pedagio', 'Pedágio (R$)', din('pedagio'), dec + ' placeholder="0,00"') +
-    '<div class="duas">' + campo('valor_deslocamento', 'Deslocamento (R$)', din('valor_deslocamento'), dec + ' placeholder="0,00"') + campo('outros_valor', 'Outros valores (R$)', din('outros_valor'), dec + ' placeholder="0,00"') + '</div>' +
-    campo('outros_desc', 'O que são os outros valores <em>(ex.: diária, chapa, lavagem)</em>', pre('outros_desc', '')) +
-    '<label class="fr-chk"><input type="checkbox" id="fr-desc"' + (fr.descontar !== false ? ' checked' : '') + '><span><b>Descontar o frete da tabela' + (fr.un ? ' (' + esc(fr.un) + ': ' + reais(fr.tabela) + ')' : '') + '</b><small>No deslocamento desconta; no carregamento (Guareí, Ipiguá...) não desconta.</small></span></label>' +
+    '<a class="btn fino" id="fr-maps" href="' + esc(linkRotaFrete(v)) + '" target="_blank" rel="noopener">' + ic('mapa') + 'Calcular a rota no Maps (ida e volta)</a>' +
+    '<div class="duas">' + campo('pedagio', 'Pedágio (R$)', din('pedagio'), dec + ' placeholder="0,00"') + campo('valor_deslocamento', 'Deslocamento (R$)', din('valor_deslocamento'), dec + ' placeholder="0,00"', 'fr-desl') + '</div>' +
+    '<label class="fr-chk" id="fr-chk"><input type="checkbox" id="fr-desc"' + (fr.descontar !== false ? ' checked' : '') + '><span><b>Descontar o frete que a unidade já emitiu</b><small id="fr-desc-sub"></small></span></label>' +
     '<div id="fr-b-terc"><div class="duas">' + campo('km_terceiro', 'KM pago ao terceiro', kmv('km_terceiro', ''), num + ' placeholder="igual ao cobrado"') + campo('valor_km_terceiro', 'R$ por KM do terceiro', din('valor_km_terceiro', fr.preenchido ? '' : FRE_PADRAO.valor_km_terceiro), dec) + '</div>' +
     campo('pedagio_terceiro', 'Pedágio pago ao terceiro (R$)', din('pedagio_terceiro'), dec + ' placeholder="0,00"') + '</div>' +
     '</div>' +
-    '<div class="duas">' + campo('cte', 'CTe', pre('cte', ''), ' autocomplete="off"') + campo('obs', 'Observação', pre('obs', '')) + '</div>' +
+    // CT-es (um ou mais)
+    '<div class="fr-bloco"><div class="fr-bloco-cab"><b>CT-es da viagem</b><small id="fr-cte-sub"></small></div><div id="fr-ctes">' + ctes0.map(linCte).join('') + '</div>' +
+    '<button type="button" class="btn fino" id="fr-mais-cte">' + ic('mais') + 'Adicionar outro CT-e</button></div>' +
+    // valores (um ou mais)
+    '<div class="fr-bloco"><div class="fr-bloco-cab"><b>Outros valores da viagem</b><small id="fr-ext-sub">Diária, chapa, descarga, estadia... cada um na sua linha.</small></div><div id="fr-exts">' + fr.extras.map(linExt).join('') + '</div>' +
+    '<button type="button" class="btn fino" id="fr-mais-ext">' + ic('mais') + 'Adicionar valor</button></div>' +
+    campo('obs', 'Observação', pre('obs', '')) +
     '<div class="fr-calc" id="fr-calc"></div>' +
     '<datalist id="fr-dl-contr">' + Object.keys(contr).sort().map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>' +
     '<datalist id="fr-dl-serv">' + Object.keys(serv).sort().map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>' +
+    '<datalist id="fr-dl-ext">' + Object.keys(ext).sort().map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>' +
     '<div class="botoes-folha"><button class="btn pri cheio" id="fr-salvar">' + ic('ok') + 'Salvar frete</button></div>';
   var fo = abrirFolha(html);
+  var lerCtes = function () {
+    var l = []; fo.querySelectorAll('[data-cte]').forEach(function (r) { var n = r.querySelector('[data-cn]').value.trim(), vb = r.querySelector('[data-cv]').value; if (n || String(vb).trim()) l.push({ n: n, valor: nDin(vb), bruto: vb }); }); return l;
+  };
+  var lerExtras = function () {
+    var l = []; fo.querySelectorAll('[data-ext]').forEach(function (r) { var d = r.querySelector('[data-ed]').value.trim(), vb = r.querySelector('[data-ev]').value; if (d || String(vb).trim()) l.push({ desc: d, valor: nDin(vb), bruto: vb }); }); return l;
+  };
   var ler = function () {
     var d = { viagem_id: v.id, tipo: tipo, unidade: f.unidade, valor_tabela: f.valor_tabela, atualizado_por: 'form' };
     fo.querySelectorAll('[data-fk]').forEach(function (i) { d[i.dataset.fk] = i.value; });
     ['km_cobrado', 'km_terceiro'].forEach(function (k) { d[k] = numero(d[k]); }); // KM vem com ponto de milhar (1.234)
     d.descontar = fo.querySelector('#fr-desc').checked;
+    d._ctes = lerCtes(); d._extras = lerExtras();
     return d;
   };
   var mostrar = function () {
     fo.querySelectorAll('#fr-tipo [data-ft]').forEach(function (b) { b.classList.toggle('on', b.dataset.ft === tipo); });
+    fo.querySelector('#fr-regra').innerHTML = FRE_REGRA[tipo];
+    var certo = foraDaRegra(v, tipo);
+    fo.querySelector('#fr-sugere').innerHTML = certo ? '<button type="button" class="aviso-res fr-sug" data-sug="' + certo + '">' + ic('alerta') + 'Pela regra, viagem saindo de ' + esc(v.origem || '') + ' é ' + esc(FRE_NOME[certo]) + '. Toque para trocar.</button>' : '';
+    var b = fo.querySelector('[data-sug]'); if (b) b.onclick = function () { trocar(b.dataset.sug); };
+    var avulso = tipo === 'Avulso';
     fo.querySelector('#fr-b-propria').style.display = tipo === 'Própria' ? '' : 'none';
     fo.querySelector('#fr-b-apoio').style.display = tipo === 'Própria' ? 'none' : '';
     fo.querySelector('#fr-b-terc').style.display = tipo === 'Terceiro' ? '' : 'none';
+    fo.querySelector('#fr-contr').style.display = avulso ? 'none' : '';
+    fo.querySelector('#fr-cam').style.display = avulso ? 'none' : '';
+    fo.querySelector('#fr-chk').style.display = avulso ? 'none' : '';
+    fo.querySelector('#fr-desl').style.display = avulso ? 'none' : '';
+    fo.querySelector('#fr-serv span').innerHTML = avulso ? 'Cliente / serviço <em>(ex.: Frete Mercoaves)</em>' : 'Carregamento / Deslocamento';
+    fo.querySelector('#fr-cte-sub').textContent = tipo === 'Apoio' ? 'O CT-e que a unidade emitiu e passou para nós, com o valor. Pode ser mais de um.' : tipo === 'Própria' ? 'Pode lançar mais de um. Com valor, o app confere com a tabela.' : 'Pode lançar mais de um. O valor é opcional.';
     var c = freteCalc(v, ler()), L = [];
-    if (tipo === 'Própria') L.push(['Valor da viagem', c.valor === '' ? 'sem valor' : reais(c.valor)]);
-    else {
+    fo.querySelector('#fr-desc-sub').textContent = c.somaCtes ? 'Desconta os CT-es (' + reais(c.somaCtes) + ') do Sub Total: sobra a diferença a cobrar. Sem marcar, a diferença é só o Sub Total.' : 'Sem CT-e com valor, desconta a tabela' + (fr.un ? ' (' + fr.un + ': ' + reais(fr.tabela) + ')' : '') + '. No carregamento (Guareí, Ipiguá...) não desconta.';
+    if (tipo === 'Própria') {
+      L.push(['Tabela' + (c.manual !== '' ? ' (valor digitado)' : ''), reais(c.base)]);
+      if (c.somaExtras) L.push(['Outros valores', reais(c.somaExtras)]);
+      L.push(['Valor da viagem', c.valor === '' ? 'sem valor' : reais(c.valor)]);
+    } else {
       L.push(['Sub Total', reais(c.subtotal)]);
-      if (c.desconto) L.push(['Desconto da tabela', '- ' + reais(c.desconto)]);
-      L.push(['Total a cobrar', reais(c.total)]);
+      if (c.desconto) L.push(['Desconto ' + (c.descBase === 'CT-e' ? 'dos CT-es' : 'da tabela'), '- ' + reais(c.desconto)]);
+      L.push([avulso ? 'Total a cobrar' : 'Diferença a cobrar', reais(c.total)]);
+      if (!avulso) L.push(['Valor da viagem', reais(c.valor)]);
       if (tipo === 'Terceiro') L.push(['Pago ao terceiro', reais(c.terceiro)]);
     }
+    if (c.ctes.length) L.push([c.ctes.length > 1 ? c.ctes.length + ' CT-es' : 'CT-e', c.ctesComValor ? reais(c.somaCtes) : 'sem valor']);
+    if (c.difCte !== '') L.push(['CT-e x regra', (c.difCte > 0 ? '+ ' : '') + reais(c.difCte)]);
     L.push(['R$ por KM', porKmTx(c.porKm) + (c.kmBase ? ' (' + fmt(c.kmBase) + ' km)' : '')]);
     fo.querySelector('#fr-calc').innerHTML = L.map(function (x) { return '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('');
   };
-  fo.querySelectorAll('#fr-tipo [data-ft]').forEach(function (b) {
-    b.onclick = function () {
-      tipo = b.dataset.ft;
-      var ct = fo.querySelector('[data-fk=contratado]');
-      if (tipo === 'Apoio' && !ct.value) ct.value = 'RUDI';
-      if (tipo === 'Terceiro' && ct.value === 'RUDI' && !f.contratado) ct.value = '';
-      mostrar();
-    };
-  });
+  var trocar = function (t) {
+    tipo = t;
+    var ct = fo.querySelector('[data-fk=contratado]'), sv = fo.querySelector('[data-fk=servico]');
+    if (tipo === 'Apoio' && !ct.value) ct.value = 'RUDI';
+    if (tipo === 'Terceiro' && ct.value === 'RUDI' && !f.contratado) ct.value = '';
+    if (tipo === 'Avulso' && !sv.value && origemTipo(v) === 'Avulso') sv.value = 'Frete ' + (v.origem || '');
+    mostrar();
+  };
+  var liga = function (box) {
+    box.querySelectorAll('input').forEach(function (i) { i.addEventListener('input', mostrar); });
+    var x = box.querySelector('[data-tira]'); if (x) x.onclick = function () { box.remove(); mostrar(); };
+  };
+  var nova = function (alvo, h) { var w = document.createElement('div'); w.innerHTML = h; var box = w.firstChild; fo.querySelector(alvo).appendChild(box); liga(box); box.querySelector('input').focus(); };
+  fo.querySelectorAll('[data-cte],[data-ext]').forEach(liga);
+  fo.querySelector('#fr-mais-cte').onclick = function () { nova('#fr-ctes', linCte({ n: '', valor: '' })); };
+  fo.querySelector('#fr-mais-ext').onclick = function () { nova('#fr-exts', linExt({ desc: '', valor: '' })); };
+  fo.querySelectorAll('#fr-tipo [data-ft]').forEach(function (b) { b.onclick = function () { trocar(b.dataset.ft); }; });
   fo.querySelectorAll('[data-fk]').forEach(function (i) { i.addEventListener('input', mostrar); });
   fo.querySelector('[data-fk=servico]').addEventListener('change', function (ev) {
     var x = chave(ev.target.value);
@@ -4177,13 +4370,25 @@ function editarFrete(id) {
   });
   fo.querySelector('#fr-desc').addEventListener('change', mostrar);
   fo.querySelector('#fr-salvar').onclick = function () {
-    var d = ler(), out = { viagem_id: v.id, tipo: tipo, descontar: d.descontar };
+    var d = ler(), out = { viagem_id: v.id, tipo: tipo, descontar: tipo === 'Avulso' ? false : d.descontar };
     var ruim = '';
-    ['frete_manual', 'valor_km', 'pedagio', 'valor_km_terceiro', 'pedagio_terceiro', 'valor_deslocamento', 'outros_valor'].forEach(function (k) { var x = nDin(d[k]); if (String(d[k]).trim() && x === '') ruim = k; out[k] = x; });
+    ['frete_manual', 'valor_km', 'pedagio', 'valor_km_terceiro', 'pedagio_terceiro', 'valor_deslocamento'].forEach(function (k) { var x = nDin(d[k]); if (String(d[k]).trim() && x === '') ruim = k; out[k] = x; });
     ['km_cobrado', 'km_terceiro'].forEach(function (k) { var bruto = fo.querySelector('[data-fk=' + k + ']').value, x = numero(bruto); if (String(bruto).trim() && (x === '' || isNaN(x))) ruim = k; out[k] = x === '' || isNaN(x) ? '' : Math.round(x); });
-    ['contratado', 'placa_apoio', 'motorista_apoio', 'servico', 'n_caminhao', 'cte', 'obs', 'outros_desc'].forEach(function (k) { out[k] = String(d[k] || '').trim(); });
+    ['contratado', 'placa_apoio', 'motorista_apoio', 'servico', 'n_caminhao', 'obs'].forEach(function (k) { out[k] = String(d[k] || '').trim(); });
+    d._ctes.forEach(function (x) { if (String(x.bruto).trim() && x.valor === '') ruim = 'valor do CT-e ' + (x.n || ''); });
+    d._extras.forEach(function (x) { if (String(x.bruto).trim() && x.valor === '') ruim = 'valor de ' + (x.desc || 'outros'); if (x.valor !== '' && !x.desc) x.desc = 'Outros'; });
     if (ruim) { toast('Confira o número digitado (' + ruim.replace(/_/g, ' ') + ').', true); return; }
-    if (tipo !== 'Própria' && !out.valor_deslocamento && !out.outros_valor && (out.valor_km === '' || (out.km_cobrado === '' && kmRod === ''))) { toast('Coloque o KM cobrado e o R$ por KM, ou o valor do deslocamento.', true); return; }
+    var c = freteCalc(v, d);
+    if (tipo === 'Avulso' && !c.somaExtras && (out.valor_km === '' || (out.km_cobrado === '' && kmRod === ''))) { toast('Frete avulso: coloque o KM da rota e o R$ por KM.', true); return; }
+    if ((tipo === 'Apoio' || tipo === 'Terceiro') && !out.valor_deslocamento && !c.somaExtras && !c.somaCtes && (out.valor_km === '' || (out.km_cobrado === '' && kmRod === ''))) { toast('Coloque o CT-e com valor, o KM cobrado e o R$ por KM, ou o valor do deslocamento.', true); return; }
+    out.cte = numsCtes(d._ctes);                       // coluna antiga: só os números
+    out.ctes = txtCtes(d._ctes);                       // nº = valor; nº = valor
+    out.valor_ctes = c.ctesComValor ? Math.round(c.somaCtes * 100) / 100 : '';
+    out.valores_extras = txtExtras(d._extras);         // descrição = valor; ...
+    out.outros_valor = c.somaExtras ? Math.round(c.somaExtras * 100) / 100 : '';   // coluna antiga: soma dos valores
+    out.outros_desc = d._extras.filter(function (x) { return x.valor !== '' && x.valor !== 0; }).map(function (x) { return x.desc; }).join(', ');
+    out.valor_viagem = c.valor === '' ? '' : Math.round(c.valor * 100) / 100;
+    out.total_cobrar = c.total === '' ? '' : Math.round(c.total * 100) / 100;
     var bt = fo.querySelector('#fr-salvar'); bt.disabled = true;
     gravar('salvarFechamento', { fechamento: out }, 'Frete salvo').then(function () { fecharFolha(); desenhar(); }, function () { bt.disabled = false; });
   };
@@ -4203,14 +4408,14 @@ function baixarFretes(p) {
   var n2 = function (n) { return n === '' || n === null || n === undefined || isNaN(n) ? '' : (Math.round(n * 100) / 100).toFixed(2).replace('.', ','); };
   var br = function (iso) { var x = String(iso).slice(0, 10).split('-'); return x[2] + '/' + x[1] + '/' + x[0]; };
   lin(['Fechamento de fretes - Operação ' + DB.config.operacao + ' - período ' + br(p.ini) + ' a ' + br(p.fim)]);
-  lin(['Conta por viagem (não por entrega). Valor da frota própria = TabelaFretes (VL TOTAL) da região; Ipiguá = Guapiaçu. R$/km = valor da viagem ÷ KM rodado.']);
+  lin(['Conta por viagem (não por entrega). Saída de Descalvado = só a tabela (VL TOTAL) da região; Ipiguá = Guapiaçu. Apoio = CT-e da unidade + diferença cobrada. Avulso (Mercoaves e outros) = KM × R$/km + pedágio. R$/km = valor da viagem ÷ KM rodado.']);
   if (r.aSair.length) lin([r.aSair.length + ' viagem(ns) programada(s) no período ainda não saíram e não entram']);
   lin([]);
   var res = function (titulo, grupos) {
     lin([titulo]);
-    lin(['', 'Viagens', 'KM', 'Valor das viagens (R$)', 'Total a cobrar (R$)', 'Pago a terceiro (R$)', 'R$ por KM', 'Pintinhos', 'Entregas']);
-    grupos.forEach(function (g) { lin([g.chave, g.n, g.km, n2(g.valor), n2(g.total), n2(g.terceiro), n2(g.porKm), g.pint, g.entregas]); });
-    var t = r.tot; lin(['TOTAL', t.n, t.km, n2(t.valor), n2(t.total), n2(t.terceiro), n2(t.porKm), t.pint, t.entregas]);
+    lin(['', 'Viagens', 'KM', 'Valor das viagens (R$)', 'Total a cobrar (R$)', 'Pago a terceiro (R$)', 'R$ por KM', 'Pintinhos', 'Entregas', 'CT-es (R$)']);
+    grupos.forEach(function (g) { lin([FRE_NOME[g.chave] || g.chave, g.n, g.km, n2(g.valor), n2(g.total), n2(g.terceiro), n2(g.porKm), g.pint, g.entregas, n2(g.ctes)]); });
+    var t = r.tot; lin(['TOTAL', t.n, t.km, n2(t.valor), n2(t.total), n2(t.terceiro), n2(t.porKm), t.pint, t.entregas, n2(t.ctes)]);
     lin([]);
   };
   res('POR UNIDADE', r.porUnidade);
@@ -4219,14 +4424,16 @@ function baixarFretes(p) {
   lin(['VIAGENS']);
   lin(['Data', 'Viagem', 'Situação', 'Placa', 'Motorista', 'Origem', 'Região', 'Unidade (tabela)', 'Cidades', 'Entregas', 'Pintinhos', 'KM rodado',
     'Tipo', 'Contratado', 'Nº caminhão', 'Carregamento / Deslocamento', 'Placa apoio/terceiro', 'Motorista apoio/terceiro', 'KM cobrado', 'R$ por KM cobrado', 'Pedágio', 'Valor do deslocamento', 'Outros valores', 'O que são os outros valores',
-    'Valor da tabela', 'Valor da viagem', 'Desconto da tabela', 'Total a cobrar', 'Pago ao terceiro', 'R$ por KM (valor ÷ KM)', 'CTe', 'Observação']);
+    'Valor da tabela', 'Valor da viagem', 'Desconto', 'Total a cobrar', 'Pago ao terceiro', 'R$ por KM (valor ÷ KM)', 'CTe', 'Observação',
+    'Qtd CT-es', 'CT-es (nº = valor)', 'Valor dos CT-es', 'Desconto sobre', 'CT-e x regra (diferença)', 'Tipo pela regra']);
   r.linhas.slice().sort(function (a, b) { return ordemV(a.v).localeCompare(ordemV(b.v)); }).forEach(function (x) {
     var v = x.v, fr = x.fr, f = fr.f, ap = fr.tipo !== 'Própria', cid = [];
     v.entregas.forEach(function (e) { if (e.cidade && cid.indexOf(e.cidade) < 0) cid.push(e.cidade); });
     lin([br(v.data), v.id, v.status, v.placa || '', motNome(v) || '', v.origem || '', v.regiao || '', fr.un || 'sem tabela', cid.join(', '), v.entregas.length, totalP(v),
-      fr.km === null ? '' : fr.km, fr.tipo === 'Própria' ? 'Frota própria' : fr.tipo + (fr.conferir ? ' (estimado)' : ''), ap ? f.contratado || '' : '', ap ? f.n_caminhao || '' : '', ap ? f.servico || '' : '',
-      ap ? f.placa_apoio || '' : '', ap ? f.motorista_apoio || '' : '', ap ? fr.kmCobrado : '', ap ? n2(fr.valorKm) : '', ap ? n2(fr.pedagio) : '', ap ? n2(fr.deslocamento) : '', ap ? n2(fr.outros) : '', ap ? f.outros_desc || '' : '',
-      n2(fr.tabela), n2(fr.valor), ap ? n2(fr.desconto) : '', n2(fr.total), fr.tipo === 'Terceiro' ? n2(fr.terceiro) : '', n2(fr.porKm), f.cte || '', f.obs || '']);
+      fr.km === null ? '' : fr.km, (FRE_NOME[fr.tipo] || fr.tipo) + (fr.conferir ? ' (estimado)' : ''), ap ? f.contratado || '' : '', ap ? f.n_caminhao || '' : '', ap ? f.servico || '' : '',
+      ap ? f.placa_apoio || '' : '', ap ? f.motorista_apoio || '' : '', ap ? fr.kmCobrado : '', ap ? n2(fr.valorKm) : '', ap ? n2(fr.pedagio) : '', ap ? n2(fr.deslocamento) : '', n2(fr.somaExtras || ''), fr.extras.map(function (e) { return (e.desc || 'Outros') + ' ' + n2(nDin(e.valor)); }).join(', '),
+      n2(fr.tabela), n2(fr.valor), ap ? n2(fr.desconto) : '', n2(fr.total), fr.tipo === 'Terceiro' ? n2(fr.terceiro) : '', n2(fr.porKm), numsCtes(fr.ctes), f.obs || '',
+      fr.ctes.length || '', fr.ctes.map(function (c) { return (c.n || 'sem nº') + (c.valor !== '' ? ' = ' + n2(c.valor) : ''); }).join(', '), fr.ctesComValor ? n2(fr.somaCtes) : '', fr.desconto ? fr.descBase : '', n2(fr.difCte), fr.regra ? FRE_NOME[fr.regra] : '']);
   });
   var blob = new Blob(['﻿' + L.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   var url = URL.createObjectURL(blob), a = document.createElement('a');
