@@ -295,6 +295,10 @@ textarea.inp { min-height: 80px; resize: vertical; }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--fundo); border-radius: 14px; padding: 4px; gap: 4px; }
 .seg button { border: 0; background: transparent; border-radius: 11px; padding: 10px 6px; font-weight: 700; font-size: 14.5px; color: var(--tinta-2); line-height: 1.2; }
 .seg button.on { background: #fff; color: var(--noite); box-shadow: 0 2px 8px -3px rgba(10,33,64,.35); }
+#seg-origem { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); }
+#seg-origem button.terc.on { background: #FFF0D1; color: #8A4B00; }
+.terc-box { margin-top: 10px; padding: 12px; border-radius: 14px; background: #FFF8EA; border: 1px solid #F3DDB0; }
+.terc-box .campo:first-child { margin-top: 0; }
 .escolhas { display: flex; flex-wrap: wrap; gap: 8px; }
 .escolha { border: 1.5px solid var(--linha); background: #fff; border-radius: 14px; padding: 8px 12px; display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14.5px; color: var(--tinta); min-height: 44px; }
 .escolha.on { border-color: var(--azul); background: #EAF3FF; box-shadow: 0 0 0 2px rgba(22,101,193,.2) inset; }
@@ -703,7 +707,12 @@ function temMot(v, id) { return !!id && (v.motorista_id === id || v.motorista2_i
 function frotaPropria() { return DB.caminhoes.filter(function (c) { return ativo(c) && chave(c.operacao).indexOf('descalvado') === 0; }); }
 function vivas(vs) { return vs.filter(function (v) { return v.status !== 'Cancelada'; }); }
 function importada(v) { return v.criado_por === 'Importado da planilha'; }
-function origemCurta(o) { return String(o || '').replace('Pluma ', 'Pluma ').replace('Zanqueta Guareí', 'Zanqueta').replace('Incubatório Ipiguá', 'Ipiguá'); }
+/* Frete terceiro (fora da JBS): fica na origem como "Frete terceiro - Cliente / Local de carregamento" */
+var ORIGEM_TERC = 'Frete terceiro';
+function ehTerceiro(o) { return chave(o).replace(/[^a-z]/g, '').indexOf('freteterceiro') === 0; }
+function tercPartes(o) { var x = String(o || '').replace(/^\s*frete terceiro\s*[-:–]?\s*/i, '').split(' / '); return { cliente: (x[0] || '').trim(), local: x.slice(1).join(' / ').trim() }; }
+function tercOrigem(cli, loc) { cli = String(cli || '').replace(/\s*\/\s*/g, ' - ').trim(); loc = String(loc || '').trim(); return ORIGEM_TERC + (cli ? ' - ' + cli : '') + (loc ? ' / ' + loc : ''); }
+function origemCurta(o) { if (ehTerceiro(o)) return 'Terceiro: ' + (tercPartes(o).cliente || '?'); return String(o || '').replace('Pluma ', 'Pluma ').replace('Zanqueta Guareí', 'Zanqueta').replace('Incubatório Ipiguá', 'Ipiguá'); }
 
 /* ============================================================ ícones (traço 24x24) */
 var IC = {
@@ -1609,7 +1618,13 @@ function formViagem(titulo) {
   s += '<div class="duas"><label class="campo"><span>Data do carregamento</span><input class="inp" type="date" data-v="data" value="' + esc(v.data) + '"></label>' +
     '<label class="campo"><span>Horário</span><input class="inp" type="time" data-v="horario" value="' + esc(v.horario) + '"></label></div>';
   s += '<p class="fraco" id="aviso-mad" style="margin:6px 0 0">' + (madrugada(v.horario) ? 'Carregamento de madrugada: fica no dia ' + dataBR(v.data) + ', saindo na madrugada de ' + dataBR(somaDias(v.data, 1)) + '.' : '') + '</p>';
-  s += '<div class="campo"><span>Onde carrega</span><div class="seg" id="seg-origem">' + DB.config.origens.map(function (o) { return '<button type="button" class="' + (o === v.origem ? 'on' : '') + '" data-origem="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div></div>';
+  var terc = ehTerceiro(v.origem), tp = FORM.t || (FORM.t = tercPartes(terc ? v.origem : ''));
+  s += '<div class="campo"><span>Onde carrega</span><div class="seg" id="seg-origem">' + DB.config.origens.filter(function (o) { return !ehTerceiro(o); }).map(function (o) { return '<button type="button" class="' + (o === v.origem ? 'on' : '') + '" data-origem="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') +
+    '<button type="button" class="terc' + (terc ? ' on' : '') + '" data-origem="' + ORIGEM_TERC + '">Frete terceiro<br><small style="font-weight:600;opacity:.75">fora da JBS</small></button></div>' +
+    '<div class="terc-box" id="terc-box"' + (terc ? '' : ' style="display:none"') + '>' +
+    '<label class="campo"><span>Cliente <em>(quem contratou o frete)</em></span><input class="inp" data-t="cliente" value="' + esc(tp.cliente) + '" placeholder="Ex.: Granja São José" autocomplete="off"></label>' +
+    '<label class="campo"><span>Local de carregamento <em>(empresa / cidade)</em></span><input class="inp" data-t="local" value="' + esc(tp.local) + '" placeholder="Ex.: Incubatório X - Rio Claro" autocomplete="off"></label>' +
+    '<p class="fraco" style="margin:6px 0 0">No fechamento entra como Avulso (KM rodado × R$/km + pedágio).</p></div></div>';
   if (rotas.length) s += '<label class="campo"><span>Rota cadastrada <em>(opcional, preenche região e cidades)</em></span><select class="inp" data-v="rota_id">' + opcoes(rotas.map(function (x) { return [x.id, x.nome]; }), v.rota_id, 'Sem rota cadastrada') + '</select></label>';
   s += '<label class="campo"><span>Região</span><select class="inp" data-v="regiao">' + opcoes(regs, v.regiao, 'Escolha a região') + '</select></label>';
   s += '<div class="campo"><span>Caminhão</span><div class="escolhas" id="esc-placa">' + proprios.concat(outros).map(function (c) {
@@ -1679,7 +1694,16 @@ function ligarFormViagem(el) {
       avisosForm();
     });
   });
-  el.querySelectorAll('[data-origem]').forEach(function (b) { b.onclick = function () { v.origem = b.dataset.origem; el.querySelectorAll('[data-origem]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+  if (!FORM.t) FORM.t = tercPartes(ehTerceiro(v.origem) ? v.origem : '');
+  var tbox = el.querySelector('#terc-box');
+  el.querySelectorAll('[data-origem]').forEach(function (b) { b.onclick = function () {
+    var t = ehTerceiro(b.dataset.origem);
+    v.origem = t ? tercOrigem(FORM.t.cliente, FORM.t.local) : b.dataset.origem;
+    el.querySelectorAll('[data-origem]').forEach(function (x) { x.classList.toggle('on', x === b); });
+    tbox.style.display = t ? '' : 'none';
+    if (t) { var c = tbox.querySelector('[data-t=cliente]'); if (!c.value) c.focus(); }
+  }; });
+  el.querySelectorAll('[data-t]').forEach(function (i) { i.addEventListener('input', function () { FORM.t[i.dataset.t] = i.value; if (ehTerceiro(v.origem)) v.origem = tercOrigem(FORM.t.cliente, FORM.t.local); }); });
   el.querySelectorAll('[data-placa]').forEach(function (b) { b.onclick = function () { v.placa = v.placa === b.dataset.placa ? '' : b.dataset.placa; el.querySelectorAll('[data-placa]').forEach(function (x) { x.classList.toggle('on', x.dataset.placa === v.placa); }); avisosForm(); }; });
   var marcarMot2 = function () {
     if (v.motorista2_id && v.motorista2_id === v.motorista_id) v.motorista2_id = '';
@@ -1703,6 +1727,7 @@ function ligarFormViagem(el) {
   el.querySelector('#add-ent').onclick = function () { FORM.e.push(novaEntrega()); desenhar(); setTimeout(function () { var bs = document.querySelectorAll('.bloco-entrega'); var u = bs[bs.length - 1]; u.scrollIntoView({ behavior: 'smooth', block: 'center' }); u.querySelector('input').focus(); }, 60); };
   el.querySelector('#salvar-v').onclick = function () {
     if (!v.data) return toast('Escolha a data do carregamento.', true);
+    if (ehTerceiro(v.origem)) { v.origem = tercOrigem(FORM.t.cliente, FORM.t.local); if (!String(FORM.t.cliente || '').trim()) { var ic1 = el.querySelector('[data-t=cliente]'); if (ic1) ic1.focus(); return toast('Coloque o cliente do frete terceiro.', true); } }
     var es = FORM.e.filter(function (e) { return e.cidade || e.integrado || e.qtd_pintinhos; });
     if (!es.length) return toast('Coloque pelo menos uma entrega com a cidade de destino.', true);
     var sem = es.findIndex(function (e) { return !String(e.cidade).trim(); });
@@ -3914,10 +3939,11 @@ function porKmTx(n) { return n === '' || n === null || isNaN(n) ? '-' : 'R$ ' + 
 function saiuV(v) { return v.status === 'Em viagem' || v.status === 'Finalizada'; }
 function origemTipo(v) {
   var o = freNorm(v && v.origem);
-  if (o.indexOf('mercoaves') >= 0) return 'Avulso';
+  if (o.indexOf('mercoaves') >= 0 || ehTerceiro(v && v.origem)) return 'Avulso';
   if (o.indexOf('ipigu') >= 0 || o.indexOf('nuporanga') >= 0) return 'Apoio';
   return '';
 }
+function servicoAvulso(v) { return ehTerceiro(v.origem) ? 'Frete ' + (tercPartes(v.origem).cliente || 'terceiro') : 'Frete ' + (v.origem || ''); }
 function tipoPadrao(v) {
   var pelaOrigem = origemTipo(v);
   if (pelaOrigem) return pelaOrigem;
@@ -4275,7 +4301,7 @@ function editarFrete(id) {
     '<div id="fr-b-apoio">' +
     '<div class="duas" id="fr-contr">' + campo('contratado', 'Contratado', pre('contratado', tipo === 'Apoio' ? 'RUDI' : ''), ' list="fr-dl-contr" autocomplete="off"') + campo('n_caminhao', 'Nº caminhão <em>(ex.: 4º Caminhão)</em>', pre('n_caminhao', '')) + '</div>' +
     '<div class="duas" id="fr-cam">' + campo('placa_apoio', 'Placa', pre('placa_apoio', v.placa || ''), ' autocomplete="off" style="text-transform:uppercase"') + campo('motorista_apoio', 'Motorista', pre('motorista_apoio', motNome(v) || '')) + '</div>' +
-    campo('servico', 'Carregamento / Deslocamento', pre('servico', tipo === 'Avulso' && origemTipo(v) === 'Avulso' ? 'Frete ' + (v.origem || '') : ''), ' list="fr-dl-serv" autocomplete="off" placeholder="Ex.: Deslocamento Nuporanga"', 'fr-serv') +
+    campo('servico', 'Carregamento / Deslocamento', pre('servico', tipo === 'Avulso' && origemTipo(v) === 'Avulso' ? servicoAvulso(v) : ''), ' list="fr-dl-serv" autocomplete="off" placeholder="Ex.: Deslocamento Nuporanga"', 'fr-serv') +
     '<div class="duas">' + campo('km_cobrado', 'KM cobrado', kmv('km_cobrado', kmRod), num) + campo('valor_km', 'R$ por KM', din('valor_km', fr.preenchido ? '' : FRE_PADRAO.valor_km), dec) + '</div>' +
     '<a class="btn fino" id="fr-maps" href="' + esc(linkRotaFrete(v)) + '" target="_blank" rel="noopener">' + ic('mapa') + 'Calcular a rota no Maps (ida e volta)</a>' +
     '<div class="duas">' + campo('pedagio', 'Pedágio (R$)', din('pedagio'), dec + ' placeholder="0,00"') + campo('valor_deslocamento', 'Deslocamento (R$)', din('valor_deslocamento'), dec + ' placeholder="0,00"', 'fr-desl') + '</div>' +
@@ -4349,7 +4375,7 @@ function editarFrete(id) {
     var ct = fo.querySelector('[data-fk=contratado]'), sv = fo.querySelector('[data-fk=servico]');
     if (tipo === 'Apoio' && !ct.value) ct.value = 'RUDI';
     if (tipo === 'Terceiro' && ct.value === 'RUDI' && !f.contratado) ct.value = '';
-    if (tipo === 'Avulso' && !sv.value && origemTipo(v) === 'Avulso') sv.value = 'Frete ' + (v.origem || '');
+    if (tipo === 'Avulso' && !sv.value && origemTipo(v) === 'Avulso') sv.value = servicoAvulso(v);
     mostrar();
   };
   var liga = function (box) {
