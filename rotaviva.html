@@ -1167,7 +1167,7 @@ function desenhar() {
   // telas que dependem do perfil
   var SO_ANALISTA = { mais: 1, frota: 1, caminhao: 1, motoristas: 1, motorista: 1, painel: 1, historico: 1, acessos: 1, resumo: 1, fechamento: 1 };
   var SO_GESTOR = { nova: 1, editar: 1, pendentes: 1, ocorrencias: 1, semrota: 1, km: 1 };
-  if ((SO_ANALISTA[r.tela] && !analista()) || (SO_GESTOR[r.tela] && !gestor())) { location.replace('#hoje'); return; }
+  if ((SO_ANALISTA[r.tela] && !analista()) || (SO_GESTOR[r.tela] && !gestor()) || (r.tela === 'jornada' && !souGuilherme())) { location.replace('#hoje'); return; }
   var aba = { hoje: 'hoje', agenda: 'agenda', viagem: 'agenda', nova: 'nova', editar: 'nova', rotas: 'rotas', rota: 'rotas', novarota: 'rotas' }[r.tela] || (analista() ? 'mais' : 'contatos');
   document.querySelectorAll('#nav a').forEach(function (a) { a.classList.toggle('on', a.dataset.n === aba); });
   var T = TELAS[r.tela] || TELAS.hoje;
@@ -1934,11 +1934,190 @@ TELAS.mais = function () {
     ['historico', 'historico', '#5E6B7D', 'Histórico', 'Tudo o que aconteceu']
   ];
   t.push(['acessos', 'chave', '#B42318', 'Acessos', 'Quem entra e senhas']);
+  if (typeof souGuilherme === 'function' && souGuilherme()) t.splice(4, 0, ['jornada', 'relogio', '#0A2140', 'Jornada', (function () { try { var n = jornadas().filter(function (j) { return j.aberta; }).length; return n ? n + ' em jornada agora' : 'Horas dos motoristas'; } catch (e) { return 'Horas dos motoristas'; } })()]);
   return '<h2>Mais</h2><div class="grade-mais" style="margin-top:12px">' + t.map(function (x) { return '<a class="tile" href="#' + x[0] + '"><span class="ib" style="background:' + x[2] + '">' + ic(x[1], '') + '</span><b>' + x[3] + '</b><small>' + esc(x[4]) + '</small></a>'; }).join('') + '</div>' +
     (typeof cartaoEspaco === 'function' ? cartaoEspaco() : '') +
     (analista() ? '<a class="btn cheio" style="margin-top:14px" href="' + esc(DB.config.planilha) + '" target="_blank" rel="noopener">' + ic('planilha') + 'Abrir a planilha no Drive</a>' : '') +
     '<button class="btn cheio" style="margin-top:8px" onclick="menuEu()">' + ic('pessoa') + 'Minha conta</button>';
 };
+
+/* ---------- Jornada dos motoristas (só o Guilherme vê) ----------
+ * Conta sozinha pelas viagens: começa quando o motorista toca em "Iniciar viagem" e termina quando ele finaliza.
+ * Retroativo desde 01/11/2026. Mesma conta da aba "Jornada" da planilha (Jornada.gs).
+ * 8h normais por dia, até 2h extras (convenção): acima de 10h alerta; descanso mínimo de 11h entre jornadas. */
+var JOR_DESDE = '2026-11-01', JOR_F = { mes: '', aberto: '' };
+function souGuilherme() { return !!(DB && DB.eu && (DB.eu.id === 'USU-001' || chave(DB.eu.nome) === 'guilherme fabbrini')); }
+function jorData(s) { var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/); return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)) : null; }
+function jorHm(min) { if (min === null || min === undefined || min === '') return '-'; min = Math.max(0, Math.round(min)); return Math.floor(min / 60) + 'h' + pad(min % 60); }
+function jorHora(d) { return d ? pad(d.getHours()) + ':' + pad(d.getMinutes()) : ''; }
+function jornadas(agora) {
+  agora = agora || new Date();
+  var porMot = {};
+  DB.viagens.forEach(function (v) {
+    if (v.status === 'Cancelada' || !v.inicio_em) return;
+    var ini = jorData(v.inicio_em); if (!ini || String(v.inicio_em).slice(0, 10) < '2026-10-25') return;
+    var fim = v.fim_em ? jorData(v.fim_em) : null, aberta = !fim;
+    if (aberta) fim = agora; if (fim < ini) fim = ini;
+    var km = v.km_rodado === '' || v.km_rodado === undefined ? '' : Number(v.km_rodado) || 0;
+    [[v.motorista_id, v.motorista], [v.motorista2_id, v.motorista2]].forEach(function (m) {
+      if (!m[0] && !m[1]) return;
+      var k = m[0] || m[1];
+      (porMot[k] = porMot[k] || { id: m[0], nome: m[1], itens: [] }).itens.push({ v: v, ini: ini, fim: fim, aberta: aberta, km: km });
+      if (m[1]) porMot[k].nome = m[1];
+    });
+  });
+  var out = [];
+  Object.keys(porMot).forEach(function (k) {
+    var M = porMot[k], dias = {}, fimAnt = null;
+    M.itens.sort(function (a, b) { return a.ini - b.ini; });
+    M.itens.forEach(function (it) { var d = isoDe(it.ini); (dias[d] = dias[d] || []).push(it); });
+    Object.keys(dias).sort().forEach(function (d) {
+      var its = dias[d], ini = its[0].ini, fim = its[0].fim, min = 0, a = null, b = null;
+      its.forEach(function (it) {
+        if (it.fim > fim) fim = it.fim;
+        if (a === null) { a = it.ini; b = it.fim; return; }
+        if (it.ini <= b) { if (it.fim > b) b = it.fim; return; }
+        min += (b - a) / 6e4; a = it.ini; b = it.fim;
+      });
+      if (a !== null) min += (b - a) / 6e4;
+      min = Math.round(min);
+      var inter = fimAnt ? Math.round((ini - fimAnt) / 6e4) : null, aberta = its.some(function (it) { return it.aberta; }), al = [];
+      if (aberta) al.push('Em andamento');
+      if (min > 600) al.push('Passou de 10h');
+      if (inter !== null && inter < 660) al.push('Descanso menor que 11h');
+      if (min > 1200) al.push('Conferir: jornada muito longa (viagem finalizada atrasada?)');
+      if (its.some(function (it) { return !it.aberta && (it.fim - it.ini) < 3e5; })) al.push('Conferir: viagem iniciada e finalizada juntas');
+      var km = 0, temKm = false;
+      its.forEach(function (it) { if (it.km !== '') { km += it.km; temKm = true; } });
+      if (d >= JOR_DESDE) out.push({ data: d, mot: M.nome || M.id, motId: M.id, its: its, ini: ini, fim: fim, aberta: aberta, min: min,
+        normal: Math.min(min, 480), extra: Math.max(0, min - 480), acima: Math.max(0, min - 600), inter: inter, km: temKm ? km : '', alertas: al });
+      fimAnt = fim;
+    });
+  });
+  return out.sort(function (x, y) { return x.data === y.data ? String(x.mot).localeCompare(String(y.mot)) : (x.data < y.data ? -1 : 1); });
+}
+function jorMeses() {
+  var ms = [], m = JOR_DESDE.slice(0, 7), fim = hojeISO().slice(0, 7);
+  while (m <= fim) { ms.push(m); var p = m.split('-').map(Number); p[1]++; if (p[1] > 12) { p[1] = 1; p[0]++; } m = p[0] + '-' + pad(p[1]); }
+  return ms.reverse();
+}
+function jorNomeMes(ym) { var p = ym.split('-'); return MESES[+p[1] - 1].charAt(0).toUpperCase() + MESES[+p[1] - 1].slice(1) + '/' + p[0].slice(2); }
+function jorPorMotorista(J) {
+  var g = {}, l = [];
+  J.forEach(function (j) {
+    var k = j.motId || j.mot;
+    if (!g[k]) { g[k] = { mot: j.mot, motId: j.motId, dias: [], min: 0, extra: 0, acima: 0, dAcima: 0, inter: 0, conferir: 0, km: 0 }; l.push(g[k]); }
+    var x = g[k]; x.dias.push(j); x.min += j.min; x.extra += j.extra; x.acima += j.acima; if (j.acima) x.dAcima++;
+    if (j.inter !== null && j.inter < 660) x.inter++;
+    if (j.alertas.some(function (a) { return /^Conferir/.test(a); })) x.conferir++;
+    if (j.km !== '') x.km += j.km;
+  });
+  return l.sort(function (a, b) { return b.min - a.min; });
+}
+function jorEstilo() {
+  if (document.getElementById('jor-css')) return;
+  var st = document.createElement('style'); st.id = 'jor-css';
+  st.textContent = '.jor-agora{background:linear-gradient(165deg,#154782 0%,var(--noite) 75%);color:#fff;border-radius:22px;padding:14px;margin-top:6px;box-shadow:var(--sombra)}' +
+    '.jor-agora h3{font-size:15px;color:#CFE0F5;margin:0 0 6px;display:flex;align-items:center;gap:6px}.jor-agora h3 svg{width:18px;height:18px}' +
+    '.jor-vivo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.12)}.jor-vivo:first-of-type{border-top:0}' +
+    '.jor-vivo b{font-size:15px}.jor-vivo small{display:block;color:#A9C1E0;font-size:12.5px}.jor-relogio{font-family:var(--fonte-titulo);font-size:26px;font-weight:800;letter-spacing:-.02em}' +
+    '.jor-relogio.alto{color:#FFB4B6}.jor-relogio.meio{color:#FFE7A8}' +
+    '.jor-mot summary{list-style:none;cursor:pointer}.jor-mot summary::-webkit-details-marker{display:none}' +
+    '.jor-dia{display:grid;grid-template-columns:64px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px dashed var(--linha);font-size:13.5px}' +
+    '.jor-dia .d{font-weight:700}.jor-dia .d small{display:block;color:var(--tinta-3);font-weight:600}.jor-dia .h{font-family:var(--fonte-titulo);font-weight:800;font-size:16px;text-align:right}' +
+    '.jor-dia .h small{display:block;font-family:inherit;font-size:11.5px;color:var(--tinta-3);font-weight:600}.jor-dia .al{display:block;color:#B42318;font-size:12px;font-weight:600;margin-top:2px}' +
+    '.jor-dia .al.amb{color:#8A4B00}.jor-dia.ab{background:#FFF8E6;border-radius:10px;padding:8px}';
+  document.head.appendChild(st);
+}
+TELAS.jornada = function () {
+  if (!souGuilherme()) return '';
+  jorEstilo();
+  var agora = new Date(), J = jornadas(agora), ms = jorMeses();
+  if (!JOR_F.mes || ms.indexOf(JOR_F.mes) < 0) JOR_F.mes = ms[0];
+  var JM = J.filter(function (j) { return j.data.slice(0, 7) === JOR_F.mes; }), G = jorPorMotorista(JM);
+  var t = { min: 0, extra: 0, dAcima: 0, inter: 0, conf: 0 };
+  G.forEach(function (g) { t.min += g.min; t.extra += g.extra; t.dAcima += g.dAcima; t.inter += g.inter; t.conf += g.conferir; });
+  var abertas = J.filter(function (j) { return j.aberta; });
+  var s = '<button class="voltar" onclick="ir(\'mais\')">' + ic('esq') + 'Mais</button><h2>Jornada dos motoristas</h2>' +
+    '<p class="mudo" style="margin:2px 0 10px">Conta sozinha: começa quando o motorista toca em <b>Iniciar viagem</b> e termina quando ele <b>finaliza</b>. Desde 01/11, já sincronizado com a aba <b>Jornada</b> da planilha. Só você vê esta tela.</p>';
+  s += '<div class="jor-agora"><h3>' + ic('relogio') + 'Em jornada agora</h3>' + (abertas.length ? abertas.map(function (j) {
+    var pl = []; j.its.forEach(function (it) { if (it.v.placa && pl.indexOf(it.v.placa) < 0) pl.push(it.v.placa); });
+    var reg = j.its[j.its.length - 1].v.regiao || '', ab = j.its.filter(function (it) { return it.aberta; })[0].ini;
+    return '<div class="jor-vivo"><div><b>' + esc(j.mot) + '</b><small>' + esc((pl.join(', ') || 'sem placa') + (reg ? ' · ' + reg : '') + ' · começou ' + relativo(isoDe(j.ini)).toLowerCase() + ' ' + jorHora(j.ini)) + '</small></div>' +
+      '<span class="jor-relogio num' + (j.min > 600 ? ' alto' : j.min > 480 ? ' meio' : '') + '" data-jorini="' + ab.getTime() + '" data-jorbase="' + (j.min - Math.round((agora - ab) / 6e4)) + '">' + jorHm(j.min) + '</span></div>';
+  }).join('') : '<p style="margin:4px 0 0;color:#CFE0F5;font-size:14px">Nenhum motorista em jornada neste momento.</p>') + '</div>';
+  s += '<div class="chips" style="margin-top:14px">' + ms.map(function (m) { return '<button class="chip' + (m === JOR_F.mes ? ' on' : '') + '" data-jmes="' + m + '">' + jorNomeMes(m) + '</button>'; }).join('') + '</div>';
+  s += '<div class="kpis">' +
+    '<div class="kpi"><small>Horas de jornada</small><b class="num">' + jorHm(t.min) + '</b><span>' + plural(JM.length, 'dia de jornada', 'dias de jornada') + '</span></div>' +
+    '<div class="kpi"><small>Horas extras</small><b class="num">' + jorHm(t.extra) + '</b><span>acima de 8h por dia</span></div>' +
+    '<div class="kpi"><small>Dias acima de 10h</small><b class="num" style="' + (t.dAcima ? 'color:#B42318' : '') + '">' + t.dAcima + '</b><span>passou das 2h extras</span></div>' +
+    '<div class="kpi"><small>Descanso menor que 11h</small><b class="num" style="' + (t.inter ? 'color:#B42318' : '') + '">' + t.inter + '</b><span>interjornada</span></div></div>';
+  if (t.conf) s += '<p class="aviso-res">' + ic('alerta') + plural(t.conf, 'dia para conferir', 'dias para conferir') + ': viagem finalizada muito tempo depois (jornada acima de 20h) ou iniciada e finalizada juntas. Abra o motorista para ver.</p>';
+  var mx = Math.max.apply(null, G.map(function (g) { return g.min; }).concat([1]));
+  s += '<div class="grafico"><h3>Por motorista</h3><p>Toque no motorista para ver dia a dia.</p>' + (G.length ? G.map(function (g) {
+    var k = g.motId || g.mot, al = [];
+    if (g.dAcima) al.push(plural(g.dAcima, 'dia acima de 10h', 'dias acima de 10h'));
+    if (g.inter) al.push(plural(g.inter, 'descanso curto', 'descansos curtos'));
+    if (g.conferir) al.push(g.conferir + ' para conferir');
+    return '<details class="jor-mot res-lin"' + (JOR_F.aberto === k ? ' open' : '') + ' data-jmot="' + esc(k) + '"><summary><div class="res-top"><span class="res-nome"><span class="av">' + esc(iniciais(g.mot)) + '</span>' + esc(g.mot) + '</span><b class="num">' + jorHm(g.min) + '</b></div>' +
+      '<div class="tr marinho"><i style="width:' + Math.max(3, Math.round(g.min / mx * 100)) + '%"></i></div>' +
+      '<small>' + plural(g.dias.length, 'dia', 'dias') + ' | média ' + jorHm(g.min / g.dias.length) + '/dia | extras ' + jorHm(g.extra) + (g.km ? ' | ' + fmt(g.km) + ' km' : '') + (al.length ? ' | <b style="color:#B42318">' + esc(al.join(', ')) + '</b>' : '') + '</small></summary>' +
+      g.dias.slice().reverse().map(function (j) {
+        var dd = dataDe(j.data), vs = j.its.map(function (it) { return it.v.id.replace('VG-', '') + (it.v.regiao ? ' ' + it.v.regiao : ''); }).join(', ');
+        var al2 = j.alertas.filter(function (a) { return a !== 'Em andamento'; });
+        return '<div class="jor-dia' + (j.aberta ? ' ab' : '') + '"><span class="d">' + DIAS_C[dd.getDay()] + ' ' + dataBR(j.data) + '<small>' + esc(vs) + '</small></span>' +
+          '<span>' + jorHora(j.ini) + ' → ' + (j.aberta ? '<b>em andamento</b>' : (isoDe(j.fim) !== j.data ? dataBR(isoDe(j.fim)) + ' ' : '') + jorHora(j.fim)) +
+          '<small class="fraco" style="display:block;font-size:12px">descanso antes: ' + (j.inter === null ? '-' : jorHm(j.inter)) + (j.extra ? ' · extras ' + jorHm(j.extra) : '') + '</small>' +
+          (al2.length ? '<span class="al' + (al2.every(function (a) { return /^Conferir/.test(a); }) ? ' amb' : '') + '">' + esc(al2.join(' · ')) + '</span>' : '') + '</span>' +
+          '<span class="h num">' + jorHm(j.min) + '<small>' + (j.km !== '' ? fmt(j.km) + ' km' : '') + '</small></span></div>';
+      }).join('') + '</details>';
+  }).join('') : '<p class="fraco">Nenhuma jornada neste mês.</p>') + '</div>';
+  s += '<button class="btn cheio" id="jor-csv" style="margin-top:12px">' + ic('planilha') + 'Baixar a jornada de ' + jorNomeMes(JOR_F.mes).toLowerCase() + ' (Excel)</button>' +
+    (DB.config.planilha ? '<a class="btn cheio" style="margin-top:8px" href="' + esc(DB.config.planilha) + '" target="_blank" rel="noopener">' + ic('planilha') + 'Abrir a planilha (abas Jornada e Jornada - Resumo)</a>' : '') +
+    '<p class="fraco" style="margin:10px 2px 0">Regras: 8h normais por dia; até 2h extras pela convenção (acima de 10h fica em vermelho); descanso mínimo de 11h entre uma jornada e outra. Viagem em dupla conta para os dois motoristas. Mais de uma viagem no mesmo dia soma as horas.</p>';
+  return s;
+};
+TELAS.jornada.depois = function (r, el) {
+  el.querySelectorAll('[data-jmes]').forEach(function (b) { b.onclick = function () { JOR_F.mes = b.dataset.jmes; JOR_F.aberto = ''; desenhar(); }; });
+  el.querySelectorAll('[data-jmot]').forEach(function (d) { d.addEventListener('toggle', function () { if (d.open) JOR_F.aberto = d.dataset.jmot; else if (JOR_F.aberto === d.dataset.jmot) JOR_F.aberto = ''; }); });
+  var c = el.querySelector('#jor-csv'); if (c) c.onclick = function () { baixarJornada(JOR_F.mes); };
+};
+/* relógio de quem está em jornada anda sozinho na tela */
+setInterval(function () {
+  if (rota().tela !== 'jornada') return;
+  document.querySelectorAll('[data-jorini]').forEach(function (e) {
+    var a = Number(e.dataset.jorbase) || 0;
+    var m = a + Math.round((Date.now() - Number(e.dataset.jorini)) / 6e4);
+    e.textContent = jorHm(m); e.className = 'jor-relogio num' + (m > 600 ? ' alto' : m > 480 ? ' meio' : '');
+  });
+}, 30000);
+function baixarJornada(ym) {
+  var J = jornadas(new Date()).filter(function (j) { return j.data.slice(0, 7) === ym; }), G = jorPorMotorista(J), L = [];
+  var q = function (x) { x = x === null || x === undefined ? '' : String(x); return /[;"\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+  var lin = function (a) { L.push(a.map(q).join(';')); };
+  var dh = function (d) { return d ? dataBRc(isoDe(d)) + ' ' + jorHora(d) : ''; };
+  lin(['Jornada dos motoristas - Operação ' + DB.config.operacao + ' - ' + jorNomeMes(ym)]);
+  lin(['Jornada = do Iniciar viagem até o Finalizar no app. 8h normais/dia; até 2h extras (convenção); descanso mínimo de 11h entre jornadas.']);
+  lin([]);
+  lin(['RESUMO POR MOTORISTA']);
+  lin(['Motorista', 'Dias com jornada', 'Horas de jornada', 'Horas extras', 'Dias acima de 10h', 'Horas acima de 10h', 'Descansos menores que 11h', 'Dias para conferir', 'KM rodado']);
+  G.forEach(function (g) { lin([g.mot, g.dias.length, jorHm(g.min), jorHm(g.extra), g.dAcima, jorHm(g.acima), g.inter, g.conferir, g.km || '']); });
+  lin([]);
+  lin(['DETALHE DIA A DIA']);
+  lin(['Data', 'Dia da semana', 'Motorista', 'Viagens', 'Placa', 'Destino', 'Início da jornada', 'Fim da jornada', 'Horas de jornada', 'Horas normais', 'Horas extras', 'Acima de 10h', 'Descanso antes', 'KM rodado', 'Alertas']);
+  J.forEach(function (j) {
+    var pl = [], rg = [];
+    j.its.forEach(function (it) { if (it.v.placa && pl.indexOf(it.v.placa) < 0) pl.push(it.v.placa); if (it.v.regiao && rg.indexOf(it.v.regiao) < 0) rg.push(it.v.regiao); });
+    lin([dataBRc(j.data), DIAS[dataDe(j.data).getDay()], j.mot, j.its.map(function (it) { return it.v.id; }).join(', '), pl.join(', '), rg.join(', '), dh(j.ini), j.aberta ? 'em andamento' : dh(j.fim),
+      jorHm(j.min), jorHm(j.normal), jorHm(j.extra), jorHm(j.acima), j.inter === null ? '' : jorHm(j.inter), j.km, j.alertas.join(' | ')]);
+  });
+  var blob = new Blob(['﻿' + L.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  var url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = 'Jornada-motoristas-' + chave(DB.config.operacao).replace(/[^a-z0-9]+/g, '') + '-' + ym + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+  toast('Jornada baixada. Abre direto no Excel.');
+}
 
 /* ---------- Frota ---------- */
 function mesAtual() { var h = hojeISO(); return [h.slice(0, 8) + '01', h]; }
