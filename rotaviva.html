@@ -2026,12 +2026,13 @@ function jorEstilo() {
     '.jor-dia{display:grid;grid-template-columns:64px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px dashed var(--linha);font-size:13.5px}' +
     '.jor-dia .d{font-weight:700}.jor-dia .d small{display:block;color:var(--tinta-3);font-weight:600}.jor-dia .h{font-family:var(--fonte-titulo);font-weight:800;font-size:16px;text-align:right}' +
     '.jor-dia .h small{display:block;font-family:inherit;font-size:11.5px;color:var(--tinta-3);font-weight:600}.jor-dia .al{display:block;color:#B42318;font-size:12px;font-weight:600;margin-top:2px}' +
-    '.jor-dia .al.amb{color:#8A4B00}.jor-dia.ab{background:#FFF8E6;border-radius:10px;padding:8px}';
+    '.jor-dia .al.amb{color:#8A4B00}.jor-dia.ab{background:#FFF8E6;border-radius:10px;padding:8px}.jor-dia.jor-folga{opacity:.75}';
   document.head.appendChild(st);
 }
-TELAS.jornada = function () {
+TELAS.jornada = function (r) {
   if (!souGuilherme()) return '';
   jorEstilo();
+  if (r && r.id) return jorRelatorio(r.id);
   var agora = new Date(), J = jornadas(agora), ms = jorMeses();
   if (!JOR_F.mes || ms.indexOf(JOR_F.mes) < 0) JOR_F.mes = ms[0];
   var JM = J.filter(function (j) { return j.data.slice(0, 7) === JOR_F.mes; }), G = jorPorMotorista(JM);
@@ -2054,7 +2055,7 @@ TELAS.jornada = function () {
     '<div class="kpi"><small>Descanso menor que 11h</small><b class="num" style="' + (t.inter ? 'color:#B42318' : '') + '">' + t.inter + '</b><span>interjornada</span></div></div>';
   if (t.conf) s += '<p class="aviso-res">' + ic('alerta') + plural(t.conf, 'dia para conferir', 'dias para conferir') + ': viagem finalizada muito tempo depois (jornada acima de 20h) ou iniciada e finalizada juntas. Abra o motorista para ver.</p>';
   var mx = Math.max.apply(null, G.map(function (g) { return g.min; }).concat([1]));
-  s += '<div class="grafico"><h3>Por motorista</h3><p>Toque no motorista para ver dia a dia.</p>' + (G.length ? G.map(function (g) {
+  s += '<div class="grafico"><h3>Por motorista</h3><p>Toque no motorista para ver o dia a dia e abrir o relatório completo dele.</p>' + (G.length ? G.map(function (g) {
     var k = g.motId || g.mot, al = [];
     if (g.dAcima) al.push(plural(g.dAcima, 'dia acima de 10h', 'dias acima de 10h'));
     if (g.inter) al.push(plural(g.inter, 'descanso curto', 'descansos curtos'));
@@ -2070,7 +2071,7 @@ TELAS.jornada = function () {
           '<small class="fraco" style="display:block;font-size:12px">descanso antes: ' + (j.inter === null ? '-' : jorHm(j.inter)) + (j.extra ? ' · extras ' + jorHm(j.extra) : '') + '</small>' +
           (al2.length ? '<span class="al' + (al2.every(function (a) { return /^Conferir/.test(a); }) ? ' amb' : '') + '">' + esc(al2.join(' · ')) + '</span>' : '') + '</span>' +
           '<span class="h num">' + jorHm(j.min) + '<small>' + (j.km !== '' ? fmt(j.km) + ' km' : '') + '</small></span></div>';
-      }).join('') + '</details>';
+      }).join('') + '<a class="btn cheio" style="margin:10px 0 4px" href="#jornada/' + encodeURIComponent(k) + '">' + ic('grafico') + 'Relatório completo de ' + esc(primeiro(g.mot)) + ' (todos os dias)</a></details>';
   }).join('') : '<p class="fraco">Nenhuma jornada neste mês.</p>') + '</div>';
   s += '<button class="btn cheio" id="jor-csv" style="margin-top:12px">' + ic('planilha') + 'Baixar a jornada de ' + jorNomeMes(JOR_F.mes).toLowerCase() + ' (Excel)</button>' +
     (DB.config.planilha ? '<a class="btn cheio" style="margin-top:8px" href="' + esc(DB.config.planilha) + '" target="_blank" rel="noopener">' + ic('planilha') + 'Abrir a planilha (abas Jornada e Jornada - Resumo)</a>' : '') +
@@ -2081,6 +2082,8 @@ TELAS.jornada.depois = function (r, el) {
   el.querySelectorAll('[data-jmes]').forEach(function (b) { b.onclick = function () { JOR_F.mes = b.dataset.jmes; JOR_F.aberto = ''; desenhar(); }; });
   el.querySelectorAll('[data-jmot]').forEach(function (d) { d.addEventListener('toggle', function () { if (d.open) JOR_F.aberto = d.dataset.jmot; else if (JOR_F.aberto === d.dataset.jmot) JOR_F.aberto = ''; }); });
   var c = el.querySelector('#jor-csv'); if (c) c.onclick = function () { baixarJornada(JOR_F.mes); };
+  var rc = el.querySelector('#jr-csv'); if (rc) rc.onclick = function () { baixarJornada(JOR_F.mes, r.id); };
+  var rp = el.querySelector('#jr-pdf'); if (rp) rp.onclick = function () { jorRelatorioPdf(r.id, JOR_F.mes); };
 };
 /* relógio de quem está em jornada anda sozinho na tela */
 setInterval(function () {
@@ -2091,12 +2094,104 @@ setInterval(function () {
     e.textContent = jorHm(m); e.className = 'jor-relogio num' + (m > 600 ? ' alto' : m > 480 ? ' meio' : '');
   });
 }, 30000);
-function baixarJornada(ym) {
-  var J = jornadas(new Date()).filter(function (j) { return j.data.slice(0, 7) === ym; }), G = jorPorMotorista(J), L = [];
+/* ---------- Relatório de jornada por motorista (#jornada/MOT-xx) — todos os dias do mês ---------- */
+function jorDiasDoMes(ym) {
+  var d = ym + '-01', h = hojeISO(), out = [];
+  while (d.slice(0, 7) === ym && d <= h) { out.push(d); d = somaDias(d, 1); }
+  return out;
+}
+function jorDoMotorista(key, ym) {
+  var J = jornadas(new Date()), mot = '', ms = {};
+  J.forEach(function (j) { if ((j.motId || j.mot) === key) { mot = j.mot; ms[j.data.slice(0, 7)] = 1; } });
+  if (!mot) { var m = motorista(key); mot = m ? m.nome : key; }
+  var dias = J.filter(function (j) { return (j.motId || j.mot) === key && j.data.slice(0, 7) === ym; });
+  var r = { mot: mot, dias: dias, min: 0, normal: 0, extra: 0, acima: 0, dAcima: 0, inter: 0, conferir: 0, km: 0, maior: null, viagens: 0, abertas: 0, meses: ms };
+  dias.forEach(function (j) {
+    r.min += j.min; r.normal += j.normal; r.extra += j.extra; r.acima += j.acima; if (j.acima) r.dAcima++;
+    if (j.inter !== null && j.inter < 660) r.inter++;
+    if (j.alertas.some(function (a) { return /^Conferir/.test(a); })) r.conferir++;
+    if (j.km !== '') r.km += j.km; r.viagens += j.its.length; if (j.aberta) r.abertas++;
+    if (!r.maior || j.min > r.maior.min) r.maior = j;
+  });
+  var porDia = {}; dias.forEach(function (j) { porDia[j.data] = j; });
+  r.todos = jorDiasDoMes(ym).map(function (d) { return { data: d, j: porDia[d] || null }; });
+  r.semJornada = r.todos.filter(function (x) { return !x.j; }).length;
+  return r;
+}
+function jorRelatorio(key) {
+  var ms = jorMeses();
+  if (!JOR_F.mes || ms.indexOf(JOR_F.mes) < 0) JOR_F.mes = ms[0];
+  var r = jorDoMotorista(key, JOR_F.mes), n = r.dias.length;
+  var outros = jorPorMotorista(jornadas(new Date()).filter(function (j) { return j.data.slice(0, 7) === JOR_F.mes; }));
+  var s = '<button class="voltar" onclick="ir(\'jornada\')">' + ic('esq') + 'Jornada</button><h2>Relatório de jornada</h2>' +
+    '<p class="mudo" style="margin:2px 0 10px"><b>' + esc(r.mot) + '</b> · Operação ' + esc(DB.config.operacao) + ' · ' + jorNomeMes(JOR_F.mes) + '</p>';
+  if (outros.length > 1) s += '<div class="chips">' + outros.map(function (g) { var k = g.motId || g.mot; return '<a class="chip' + (k === key ? ' on' : '') + '" style="text-decoration:none" href="#jornada/' + encodeURIComponent(k) + '">' + esc(apelido(g.motId, g.mot) || g.mot) + '</a>'; }).join('') + '</div>';
+  s += '<div class="chips">' + ms.map(function (m) { return '<button class="chip' + (m === JOR_F.mes ? ' on' : '') + '" data-jmes="' + m + '">' + jorNomeMes(m) + '</button>'; }).join('') + '</div>';
+  if (!n) return s + '<div class="vazio"><b>Sem jornada neste mês</b>Nenhuma viagem iniciada por ' + esc(primeiro(r.mot)) + ' em ' + jorNomeMes(JOR_F.mes).toLowerCase() + '.</div>';
+  s += '<div class="kpis">' +
+    '<div class="kpi"><small>Horas de jornada</small><b class="num">' + jorHm(r.min) + '</b><span>' + plural(n, 'dia', 'dias') + ' · ' + plural(r.viagens, 'viagem', 'viagens') + '</span></div>' +
+    '<div class="kpi"><small>Média por dia</small><b class="num">' + jorHm(r.min / n) + '</b><span>maior: ' + jorHm(r.maior.min) + ' em ' + dataBR(r.maior.data) + '</span></div>' +
+    '<div class="kpi"><small>Horas normais</small><b class="num">' + jorHm(r.normal) + '</b><span>até 8h por dia</span></div>' +
+    '<div class="kpi"><small>Horas extras</small><b class="num">' + jorHm(r.extra) + '</b><span>acima de 8h por dia</span></div>' +
+    '<div class="kpi"><small>Dias acima de 10h</small><b class="num" style="' + (r.dAcima ? 'color:#B42318' : '') + '">' + r.dAcima + '</b><span>' + (r.acima ? jorHm(r.acima) + ' além do limite' : 'dentro do limite') + '</span></div>' +
+    '<div class="kpi"><small>Descanso menor que 11h</small><b class="num" style="' + (r.inter ? 'color:#B42318' : '') + '">' + r.inter + '</b><span>interjornada</span></div>' +
+    '<div class="kpi"><small>Dias sem jornada</small><b class="num">' + r.semJornada + '</b><span>de ' + plural(r.todos.length, 'dia', 'dias') + ' do mês até hoje</span></div>' +
+    '<div class="kpi"><small>KM rodado</small><b class="num">' + fmt(r.km) + '</b><span>' + (r.abertas ? 'jornada em andamento entra até agora' : 'jornadas encerradas') + (r.conferir ? ' · ' + r.conferir + ' p/ conferir' : '') + '</span></div></div>';
+  s += '<div class="grafico"><h3>Todos os dias do mês</h3><p>Início = toque em Iniciar viagem. Fim = viagem finalizada no app. Dia sem viagem aparece como sem jornada.</p>' + r.todos.slice().reverse().map(function (x) {
+    var j = x.j;
+    if (!j) { var d0 = dataDe(x.data); return '<div class="jor-dia jor-folga"><span class="d">' + DIAS_C[d0.getDay()] + ' ' + dataBR(x.data) + '</span><span class="fraco">Sem jornada (folga / sem viagem)</span><span class="h num fraco">-</span></div>'; }
+    var dd = dataDe(j.data), vs = j.its.map(function (it) { return it.v.id.replace('VG-', '') + (it.v.regiao ? ' ' + it.v.regiao : '') + (it.v.placa ? ' · ' + it.v.placa : ''); }).join(', ');
+    var al2 = j.alertas.filter(function (a) { return a !== 'Em andamento'; });
+    return '<div class="jor-dia' + (j.aberta ? ' ab' : '') + '"><span class="d">' + DIAS_C[dd.getDay()] + ' ' + dataBR(j.data) + '<small>' + esc(vs) + '</small></span>' +
+      '<span>' + jorHora(j.ini) + ' → ' + (j.aberta ? '<b>em andamento</b>' : (isoDe(j.fim) !== j.data ? dataBR(isoDe(j.fim)) + ' ' : '') + jorHora(j.fim)) +
+      '<small class="fraco" style="display:block;font-size:12px">normais ' + jorHm(j.normal) + (j.extra ? ' · extras ' + jorHm(j.extra) : '') + ' · descanso antes: ' + (j.inter === null ? '-' : jorHm(j.inter)) + '</small>' +
+      (al2.length ? '<span class="al' + (al2.every(function (a) { return /^Conferir/.test(a); }) ? ' amb' : '') + '">' + esc(al2.join(' · ')) + '</span>' : '') + '</span>' +
+      '<span class="h num">' + jorHm(j.min) + '<small>' + (j.km !== '' ? fmt(j.km) + ' km' : '') + '</small></span></div>';
+  }).join('') + '</div>';
+  s += '<button class="btn pri cheio" id="jr-pdf" style="margin-top:12px">' + ic('compartilhar') + 'Gerar relatório para imprimir / PDF</button>' +
+    '<button class="btn cheio" id="jr-csv" style="margin-top:8px">' + ic('planilha') + 'Baixar relatório de ' + esc(primeiro(r.mot)) + ' (Excel)</button>';
+  return s;
+}
+/** Folha pronta para imprimir ou salvar em PDF (abre numa aba nova). */
+function jorRelatorioPdf(key, ym) {
+  var r = jorDoMotorista(key, ym), n = r.dias.length, e = esc;
+  var dh = function (d) { return d ? dataBR(isoDe(d)) + ' ' + jorHora(d) : ''; };
+  var linhas = r.todos.map(function (x) {
+    var j = x.j;
+    if (!j) { var d0 = dataDe(x.data); return '<tr class="folga"><td>' + DIAS_C[d0.getDay()] + ' ' + dataBR(x.data) + '</td><td colspan="11">Sem jornada (folga / sem viagem)</td></tr>'; }
+    var dd = dataDe(j.data), pl = [], rg = [];
+    j.its.forEach(function (it) { if (it.v.placa && pl.indexOf(it.v.placa) < 0) pl.push(it.v.placa); if (it.v.regiao && rg.indexOf(it.v.regiao) < 0) rg.push(it.v.regiao); });
+    var cls = j.acima || (j.inter !== null && j.inter < 660) ? ' class="ruim"' : j.extra ? ' class="extra"' : '';
+    return '<tr' + cls + '><td>' + DIAS_C[dd.getDay()] + ' ' + dataBR(j.data) + '</td><td>' + e(j.its.map(function (it) { return it.v.id; }).join(', ')) + '</td><td>' + e(pl.join(', ')) + '</td><td>' + e(rg.join(', ')) + '</td>' +
+      '<td>' + dh(j.ini) + '</td><td>' + (j.aberta ? 'em andamento' : dh(j.fim)) + '</td><td class="n">' + jorHm(j.min) + '</td><td class="n">' + jorHm(j.normal) + '</td><td class="n">' + (j.extra ? jorHm(j.extra) : '-') + '</td>' +
+      '<td class="n">' + (j.inter === null ? '-' : jorHm(j.inter)) + '</td><td class="n">' + (j.km !== '' ? fmt(j.km) : '') + '</td><td>' + e(j.alertas.join(' · ')) + '</td></tr>';
+  }).join('');
+  var k = function (t, v, s2) { return '<div class="k"><small>' + t + '</small><b>' + v + '</b>' + (s2 ? '<span>' + s2 + '</span>' : '') + '</div>'; };
+  var html = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jornada ' + e(r.mot) + ' ' + jorNomeMes(ym) + '</title><style>' +
+    '@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#0A2140;margin:0;padding:18px;font-size:12px}' +
+    '.top{display:flex;align-items:center;gap:14px;background:linear-gradient(160deg,#1665C1,#0A2140);color:#fff;border-radius:14px;padding:14px 18px}.top img{height:46px}.top h1{margin:0;font-size:20px}.top p{margin:2px 0 0;color:#CFE0F5}' +
+    '.ks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.k{border:1px solid #D5DFEC;border-radius:10px;padding:8px 10px}.k small{display:block;color:#5E6B7D;font-weight:700}.k b{font-size:19px}.k span{display:block;color:#8592A3;font-size:11px}' +
+    'table{width:100%;border-collapse:collapse}th{background:#0A2140;color:#fff;text-align:left;padding:6px;font-size:11px}td{padding:5px 6px;border-bottom:1px solid #E3E9F1;vertical-align:top}td.n{text-align:right;white-space:nowrap}' +
+    'tr.extra td{background:#FFF7E0}tr.ruim td{background:#FDE2E1}tr.folga td{color:#8592A3;background:#F5F7FA}.reg{color:#5E6B7D;font-size:11px;margin-top:10px}.ass{display:flex;gap:40px;margin-top:40px}.ass div{flex:1;border-top:1px solid #0A2140;padding-top:4px;text-align:center}' +
+    '.bt{position:fixed;right:16px;bottom:16px;background:#1665C1;color:#fff;border:0;border-radius:12px;padding:12px 18px;font-weight:700;font-size:15px}@media print{.bt{display:none}body{padding:0}}</style></head><body>' +
+    '<div class="top">' + (IMG.logoBranco ? '<img src="' + IMG.logoBranco + '" alt="">' : '') + '<div><h1>Relatório de jornada — ' + e(r.mot) + '</h1><p>Andrioni Transportes · Operação ' + e(DB.config.operacao) + ' · ' + jorNomeMes(ym) + ' · gerado em ' + dataBRc(hojeISO()) + ' ' + jorHora(new Date()) + '</p></div></div>' +
+    (n ? '<div class="ks">' + k('Dias com jornada', n + ' de ' + r.todos.length, plural(r.viagens, 'viagem', 'viagens')) + k('Horas de jornada', jorHm(r.min), 'média ' + jorHm(r.min / n) + ' por dia') + k('Horas normais', jorHm(r.normal), 'até 8h por dia') + k('Horas extras', jorHm(r.extra), 'acima de 8h por dia') +
+      k('Dias acima de 10h', r.dAcima, r.acima ? jorHm(r.acima) + ' além do limite' : '') + k('Descanso menor que 11h', r.inter, 'interjornada') + k('Maior jornada', jorHm(r.maior.min), dataBR(r.maior.data)) + k('KM rodado', fmt(r.km), (r.semJornada + ' dia(s) sem jornada') + (r.conferir ? ' · ' + r.conferir + ' p/ conferir' : '')) + '</div>' +
+      '<table><thead><tr><th>Dia</th><th>Viagens</th><th>Placa</th><th>Destino</th><th>Início</th><th>Fim</th><th>Jornada</th><th>Normais</th><th>Extras</th><th>Descanso antes</th><th>KM</th><th>Alertas</th></tr></thead><tbody>' + linhas + '</tbody></table>'
+      : '<p style="margin:20px 0">Nenhuma jornada neste mês.</p>') +
+    '<p class="reg">Jornada = do toque em "Iniciar viagem" até a viagem finalizada no app Rota Viva. 8h normais por dia; até 2h extras pela convenção (acima de 10h em vermelho); descanso mínimo de 11h entre jornadas. Viagem em dupla conta para os dois motoristas.</p>' +
+    '<div class="ass"><div>' + e(r.mot) + '</div><div>Andrioni Transportes</div></div>' +
+    '<button class="bt" onclick="window.print()">Imprimir / salvar PDF</button></body></html>';
+  var w = window.open(URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' })), '_blank');
+  if (!w) toast('O navegador bloqueou a aba nova. Libere pop-ups para este site e tente de novo.', true);
+}
+function baixarJornada(ym, key) {
+  var J = jornadas(new Date()).filter(function (j) { return j.data.slice(0, 7) === ym && (!key || (j.motId || j.mot) === key); }), G = jorPorMotorista(J), L = [];
   var q = function (x) { x = x === null || x === undefined ? '' : String(x); return /[;"\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
   var lin = function (a) { L.push(a.map(q).join(';')); };
   var dh = function (d) { return d ? dataBRc(isoDe(d)) + ' ' + jorHora(d) : ''; };
-  lin(['Jornada dos motoristas - Operação ' + DB.config.operacao + ' - ' + jorNomeMes(ym)]);
+  var nomeMot = key ? jorDoMotorista(key, ym).mot : '';
+  lin([(key ? 'Relatório de jornada - ' + nomeMot : 'Jornada dos motoristas') + ' - Operação ' + DB.config.operacao + ' - ' + jorNomeMes(ym)]);
   lin(['Jornada = do Iniciar viagem até o Finalizar no app. 8h normais/dia; até 2h extras (convenção); descanso mínimo de 11h entre jornadas.']);
   lin([]);
   lin(['RESUMO POR MOTORISTA']);
@@ -2105,7 +2200,10 @@ function baixarJornada(ym) {
   lin([]);
   lin(['DETALHE DIA A DIA']);
   lin(['Data', 'Dia da semana', 'Motorista', 'Viagens', 'Placa', 'Destino', 'Início da jornada', 'Fim da jornada', 'Horas de jornada', 'Horas normais', 'Horas extras', 'Acima de 10h', 'Descanso antes', 'KM rodado', 'Alertas']);
-  J.forEach(function (j) {
+  var lista = J;
+  if (key) { var pd = {}; J.forEach(function (j) { pd[j.data] = j; }); lista = jorDiasDoMes(ym).map(function (d) { return pd[d] || { folga: d }; }); }
+  lista.forEach(function (j) {
+    if (j.folga) { lin([dataBRc(j.folga), DIAS[dataDe(j.folga).getDay()], nomeMot, '', '', '', '', '', '', '', '', '', '', '', 'Sem jornada (folga / sem viagem)']); return; }
     var pl = [], rg = [];
     j.its.forEach(function (it) { if (it.v.placa && pl.indexOf(it.v.placa) < 0) pl.push(it.v.placa); if (it.v.regiao && rg.indexOf(it.v.regiao) < 0) rg.push(it.v.regiao); });
     lin([dataBRc(j.data), DIAS[dataDe(j.data).getDay()], j.mot, j.its.map(function (it) { return it.v.id; }).join(', '), pl.join(', '), rg.join(', '), dh(j.ini), j.aberta ? 'em andamento' : dh(j.fim),
@@ -2113,7 +2211,7 @@ function baixarJornada(ym) {
   });
   var blob = new Blob(['﻿' + L.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   var url = URL.createObjectURL(blob), a = document.createElement('a');
-  a.href = url; a.download = 'Jornada-motoristas-' + chave(DB.config.operacao).replace(/[^a-z0-9]+/g, '') + '-' + ym + '.csv';
+  a.href = url; a.download = (key ? 'Jornada-' + chave(nomeMot).replace(/[^a-z0-9]+/g, '-') + '-' : 'Jornada-motoristas-') + chave(DB.config.operacao).replace(/[^a-z0-9]+/g, '') + '-' + ym + '.csv';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
   toast('Jornada baixada. Abre direto no Excel.');
