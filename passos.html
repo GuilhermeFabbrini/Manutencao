@@ -1396,7 +1396,7 @@ var NUCLEO = (function () {
       var c = {}; for (var q = s.a; q <= s.b; q++) c[zs[q]] = (c[zs[q]] || 0) + 1;
       var melhor = '', n = -1; Object.keys(c).forEach(function (k) { if (c[k] > n) { n = c[k]; melhor = k; } }); s.zona = melhor;
       s.loc = localPerto(ctx.locais, s.i);
-      if (s.tipo === 'PAR') s.cls = s.zona === 'granja' ? 'Na granja' : s.zona === 'jbs' ? 'Na JBS' : s.zona === 'garagem' ? 'Garagem' : s.m >= 360 ? 'Pernoite' : s.m >= 90 ? 'Parada longa' : s.m >= 15 ? 'Refeição / espera' : 'Parada curta';
+      if (s.tipo === 'PAR') s.cls = s.zona === 'granja' ? 'Na granja' : s.zona === 'jbs' ? 'Na JBS' : s.zona === 'garagem' ? 'Garagem' : s.m >= parMin ? 'Parada suspeita' : 'Parada curta';
       else s.cls = '';
     });
     /* 3) horários reais pelas cercas */
