@@ -997,6 +997,43 @@ a.jt-i:active { background: var(--fundo); border-radius: 12px; }
 .vd-obs { margin: 8px 0 0; font-size: 13px; color: var(--tinta-2); font-style: italic; }
 .md-jor { margin-bottom: 10px; }
 .md-jor-t { display: block; margin-bottom: 6px; }
+/* ---------- conferência pelo rastreador ---------- */
+.conf-topo { display: flex; align-items: center; gap: 14px; }
+.conf-nota { text-align: center; min-width: 70px; }
+.conf-nota b { font-family: var(--fonte-titulo); font-size: 34px; font-weight: 800; display: block; line-height: 1; }
+.conf-nota small { font-size: 11.5px; color: var(--tinta-2); font-weight: 600; }
+.conf-res { display: flex; flex-wrap: wrap; gap: 6px; }
+.conf-tab td, .conf-tab th { white-space: nowrap; }
+.conf-tab small { color: var(--tinta-3); font-weight: 600; }
+.conf-mini { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 12px; margin-top: 10px; font-size: 13.5px; color: var(--tinta-2); }
+.conf-mini b { color: var(--tinta); display: block; font-size: 15px; }
+.conf-mini small { color: var(--tinta-3); font-weight: 600; }
+.conf-hp { display: flex; gap: 12px; align-items: center; }
+.conf-hp-foto { width: 86px; height: 86px; border-radius: 14px; overflow: hidden; border: 0; padding: 0; background: var(--fundo); flex: none; display: flex; align-items: center; justify-content: center; flex-direction: column; color: var(--tinta-3); cursor: pointer; }
+.conf-hp-foto img { width: 100%; height: 100%; object-fit: cover; }
+.conf-hp-foto svg { width: 28px; height: 28px; }
+.conf-hp-foto.vazio-f { cursor: default; }
+.conf-hp-txt small { display: block; color: var(--tinta-2); font-size: 12.5px; font-weight: 600; }
+.conf-hp-txt > b { font-family: var(--fonte-titulo); font-size: 26px; font-weight: 800; display: block; margin: 2px 0 4px; }
+.conf-mapa { height: 360px; background: var(--fundo); }
+.conf-mapa .mapa-carregando { position: static; inset: auto; background: none; height: 100%; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; color: var(--tinta-2); flex-direction: column; }
+.conf-pin { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; color: #fff; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.conf-pin.ini { background: var(--verde); } .conf-pin.fim { background: var(--noite); }
+.conf-pin.par { background: #8593A6; width: 20px; height: 20px; font-size: 10px; } .conf-pin.fora { background: var(--vermelho); }
+.conf-tipo { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
+.conf-tipo.mov { background: #DBF4E8; color: #08794F; } .conf-tipo.par { background: #FFF0D1; color: #8A4B00; }
+tr.conf-fora td { background: #FDECEC; }
+tr.conf-lin { cursor: pointer; } tr.conf-lin:hover td { background: var(--fundo); }
+a.conf-vg { display: block; text-decoration: none; color: inherit; }
+.conf-vg-l1 { display: flex; justify-content: space-between; gap: 10px; }
+.conf-vg small { color: var(--tinta-2); font-size: 13px; }
+.conf-vg ul { margin: 6px 0 0; padding-left: 18px; font-size: 13.5px; font-weight: 600; }
+.conf-vg + .conf-vg { margin-top: 8px; }
+.rota-aviso { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 900; background: #fff; border-radius: 14px; box-shadow: 0 6px 18px rgba(10,33,64,.25); padding: 9px 10px 9px 13px; display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
+.rota-aviso span { flex: 1; min-width: 0; }
+.rota-aviso a { font-weight: 800; color: var(--azul); white-space: nowrap; text-decoration: none; }
+.rota-aviso button { border: 0; background: var(--fundo); border-radius: 10px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; flex: none; cursor: pointer; }
+.rota-aviso button svg { width: 16px; height: 16px; }
 </style>
 </head>
 <body>
@@ -1030,7 +1067,9 @@ var NUCLEO = (function () {
       ['atraso_granja', 'Atraso na granja (min)', 'n'], ['ocorrencias', 'Ocorrências', 'n'], ['docs', 'Documentos', 'n'],
       ['alertas', 'Alertas', 't'], ['obs', 'Observações', 't'],
       ['motorista_id', 'ID motorista', 't'], ['motorista2_id', 'ID 2º motorista', 't'], ['integrado_id', 'ID integrado', 't'],
-      ['gps', 'GPS das etapas', 't'], ['criado_por', 'Lançado por', 't'], ['criado_em', 'Lançado em', 'dt'], ['atualizado_em', 'Atualizado em', 'dt'], ['uid', 'Código interno', 't']
+      ['gps', 'GPS das etapas', 't'], ['rast_saida_origem', 'Saída da JBS (Sascar)', 'dt'], ['rast_chegada_granja', 'Chegada na granja (Sascar)', 'dt'], ['rast_saida_granja', 'Saída da granja (Sascar)', 'dt'],
+      ['rast_chegada_destino', 'Chegada na JBS (Sascar)', 'dt'], ['rast_km', 'KM rodado (GPS Sascar)', 'n'], ['atraso_real', 'Atraso real na granja (min, Sascar)', 'n'], ['paradas_qtd', 'Paradas fora da rota (qtd)', 'n'],
+      ['paradas_min', 'Paradas fora da rota (min)', 'n'], ['conferencia', 'Conferência Sascar (detalhe)', 't'], ['hp_conferida', 'Horário previsto conferido', 't'], ['criado_por', 'Lançado por', 't'], ['criado_em', 'Lançado em', 'dt'], ['atualizado_em', 'Atualizado em', 'dt'], ['uid', 'Código interno', 't']
     ] },
     Jornadas: { chave: 'uid', prefixo: 'JR-', largura: 5, cols: [
       ['numero', 'Nº', 't'], ['data', 'Data', 'd'], ['motorista', 'Motorista', 't'], ['placa', 'Caminhão', 't'], ['status', 'Situação', 't'],
@@ -1097,7 +1136,12 @@ var NUCLEO = (function () {
     ['arquivos_por_link', 'SIM', 'SIM = quem tem o link consegue ver a foto (precisa para aparecer no celular)'],
     ['jornada_fonte', 'Sascar', 'De onde vem a jornada: Sascar = automática pelo teclado da Sascar (motorista não lança nada no app) · App = motorista inicia/pausa/encerra no app (jeito antigo)'],
     ['sascar_pausas', '3;4;5;6', 'Códigos da Sascar que NÃO contam como hora trabalhada (3=Pausa, 4=Parada, 5=Refeição, 6=Esperar)'],
-    ['sascar_desde', '', 'Preenchido sozinho: a partir dessa data a jornada vale pela Sascar (as do app antes disso ficam como estavam)']
+    ['sascar_desde', '', 'Preenchido sozinho: a partir dessa data a jornada vale pela Sascar (as do app antes disso ficam como estavam)'],
+    ['foto_gta_obrigatoria', 'SIM', 'SIM = o motorista só inicia a viagem com a foto da NF/GTA e o horário previsto do carregamento'],
+    ['etapa_raio_km', '2', 'Bloqueia marcar chegada/carregamento/saída da granja (ou chegada na JBS) se o celular estiver a mais de X km do local'],
+    ['etapa_min', 'chegada_granja:10;inicio_carga:2;saida_granja:20;chegada_destino:15', 'Tempo mínimo (min) de uma etapa para a anterior — menos que isso o app bloqueia (etapas marcadas juntas)'],
+    ['rota_raio_granja_m', '700', 'Raio (metros) em volta da granja para contar chegada e saída pelo rastreador'],
+    ['rota_parada_min', '10', 'Paradas fora da granja/JBS/garagem com mais de X minutos entram na conferência da viagem']
   ];
 
   var ETAPAS = ['inicio', 'chegada_granja', 'inicio_carga', 'saida_granja', 'chegada_destino', 'fim'];
@@ -1138,7 +1182,9 @@ var NUCLEO = (function () {
       interjornada_min_h: Number(c.interjornada_min_h) || 11, direcao_alerta_h: Number(String(c.direcao_alerta_h).replace(',', '.')) || 5.5,
       km_tolerancia: Number(c.km_tolerancia) || 30, tolerancia_atraso_min: Number(c.tolerancia_atraso_min) || 15, etapa_alerta_h: Number(c.etapa_alerta_h) || 3,
       vel_alerta: Number(c.vel_alerta) || 80, km_rast_tolerancia: Number(c.km_rast_tolerancia) || 15, destino_coord: txt(c.destino_coord),
-      jornada_fonte: jornadaSascar(c) ? 'Sascar' : 'App'
+      jornada_fonte: jornadaSascar(c) ? 'Sascar' : 'App',
+      foto_gta: sim(c.foto_gta_obrigatoria === undefined ? 'SIM' : c.foto_gta_obrigatoria), etapa_raio_km: Number(String(c.etapa_raio_km || '2').replace(',', '.')) || 2,
+      etapa_min: txt(c.etapa_min || 'chegada_granja:10;inicio_carga:2;saida_granja:20;chegada_destino:15'), rota_raio_granja_m: Number(c.rota_raio_granja_m) || 700, rota_parada_min: Number(c.rota_parada_min) || 10
     };
   }
   function comGranja(cfg, op) { var l = lista(cfg.operacoes_com_granja).map(chave); return l.indexOf(chave(op)) >= 0; }
@@ -1185,14 +1231,13 @@ var NUCLEO = (function () {
     v.tempo_volta = hm(difMin(v.saida_granja, v.chegada_destino));
     v.tempo_destino = hm(difMin(v.chegada_destino, v.fim));
     v.dur_total = hm(difMin(v.inicio, v.fim));
-    v.atraso_granja = '';
-    if (v.hora_prevista && v.chegada_granja && /^\d{1,2}:\d{2}$/.test(txt(v.hora_prevista))) {
-      var base = dataDe(v.inicio || v.chegada_granja);
-      var prev = mins(base + ' ' + pad(txt(v.hora_prevista).split(':')[0]) + ':' + txt(v.hora_prevista).split(':')[1] + ':00');
-      var ch = mins(v.chegada_granja);
-      [-1440, 1440].forEach(function (d) { if (Math.abs(ch - (prev + d)) < Math.abs(ch - prev)) prev += d; });
-      v.atraso_granja = Math.round(ch - prev);
-    }
+    v.atraso_granja = ''; v.atraso_real = '';
+    var prev = previstoMin(v);
+    if (prev !== null && v.chegada_granja && mins(v.chegada_granja) !== null) v.atraso_granja = Math.round(mins(v.chegada_granja) - prev);
+    if (prev !== null && v.rast_chegada_granja && mins(v.rast_chegada_granja) !== null) v.atraso_real = Math.round(mins(v.rast_chegada_granja) - prev);
+    var alr2 = lista(v.alertas).filter(function (a) { return a.indexOf('Chegada na granja marcada') !== 0; });
+    if (v.atraso_granja !== '' && v.atraso_granja > 12 * 60) alr2.push('Chegada na granja marcada ' + hm(v.atraso_granja).replace(':', 'h') + ' depois do previsto — botões marcados fora de hora?');
+    v.alertas = alr2.join('; ');
     return v;
   }
   function recalcJornada(j, cfg) {
@@ -1213,6 +1258,228 @@ var NUCLEO = (function () {
     return j;
   }
 
+
+  /* ------------------------------------------------------------ ROTA DA VIAGEM (trajeto da Sascar) e conferência */
+  var JBS_PADRAO = [-20.7327, -46.5728], GARAGEM_PADRAO = [-20.739459, -46.592955];
+  function distKmN(a, b) {
+    if (!a || !b) return null;
+    var R = 6371, dLat = (b[0] - a[0]) * Math.PI / 180, dLng = (b[1] - a[1]) * Math.PI / 180;
+    var x = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a[0] * Math.PI / 180) * Math.cos(b[0] * Math.PI / 180) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+  }
+  /** horário previsto na granja (minutos): o 1º que cai depois de (início da viagem − 3h) */
+  function previstoMin(v) {
+    var hp = txt(v.hora_prevista), m = /^(\d{1,2}):(\d{2})$/.exec(hp);
+    if (!m) return null;
+    var ref = v.inicio || v.chegada_granja; if (mins(ref) === null) return null;
+    var r = mins(ref), prev = mins(dataDe(ref) + ' ' + pad(m[1]) + ':' + m[2] + ':00');
+    if (v.inicio) {
+      while (prev < r - 180) prev += 1440;
+      while (prev - 1440 >= r - 180) prev -= 1440;
+    } else {
+      [-1440, 1440].forEach(function (d) { if (Math.abs(r - (prev + d)) < Math.abs(r - prev)) prev += d; });
+    }
+    return prev;
+  }
+  /* trajeto guardado em texto curto: 'R1|AAAA-MM-DD HH:MM:SS|' + números (segundos, lat, lng, vel, ignição, odômetro) em diferenças */
+  function encInt(n, out) { n = n < 0 ? ~(n << 1) : (n << 1); while (n >= 0x20) { out.push(String.fromCharCode((0x20 | (n & 0x1f)) + 63)); n >>= 5; } out.push(String.fromCharCode(n + 63)); }
+  function rotaCodificar(pts) {
+    if (!pts || !pts.length) return '';
+    var t0 = mins(pts[0].t), out = [], ant = [0, 0, 0, 0, 0, 0];
+    pts.forEach(function (p) {
+      var cur = [Math.round((mins(p.t) - t0) * 60), Math.round(p.la * 1e5), Math.round(p.lo * 1e5), Math.round(p.v || 0), p.ig ? 1 : 0, Math.round(p.od || 0)];
+      for (var i = 0; i < 6; i++) { encInt(i === 3 || i === 4 ? cur[i] : cur[i] - ant[i], out); }
+      ant = cur;
+    });
+    return 'R1|' + pts[0].t + '|' + out.join('');
+  }
+  function rotaDecodificar(s) {
+    s = txt(s); var m = /^R1\|([^|]+)\|/.exec(s); if (!m) return [];
+    var t0s = Math.round(mins(m[1]) * 60), str = s.slice(m[0].length), i = 0, vals = [];
+    while (i < str.length) {
+      var res = 0, sh = 0, b;
+      do { b = str.charCodeAt(i++) - 63; res |= (b & 0x1f) << sh; sh += 5; } while (b >= 0x20 && i <= str.length);
+      vals.push(res & 1 ? ~(res >> 1) : (res >> 1));
+    }
+    var pts = [], ant = [0, 0, 0, 0, 0, 0];
+    for (var k = 0; k + 5 < vals.length; k += 6) {
+      var cur = [ant[0] + vals[k], ant[1] + vals[k + 1], ant[2] + vals[k + 2], vals[k + 3], vals[k + 4], ant[5] + vals[k + 5]];
+      var tot = t0s + cur[0];
+      pts.push({ t: deMins(Math.floor(tot / 60)).slice(0, 17) + pad(((tot % 60) + 60) % 60), la: cur[1] / 1e5, lo: cur[2] / 1e5, v: cur[3], ig: cur[4], od: cur[5] });
+      ant = cur;
+    }
+    return pts;
+  }
+  /** junta pontos novos e tira repetição de caminhão parado (1 ponto a cada 10 min parado no mesmo lugar) */
+  function rotaJuntar(antigos, novos) {
+    var ult = antigos.length ? antigos[antigos.length - 1].t : '';
+    var l = antigos.slice();
+    novos.filter(function (p) { return p.t > ult && !isNaN(p.la) && p.la; }).sort(function (a, b) { return a.t < b.t ? -1 : 1; }).forEach(function (p) {
+      var k = l[l.length - 1];
+      if (k && p.t === k.t) return;
+      if (k && p.v <= 4 && k.v <= 4 && p.ig === k.ig && distKmN([k.la, k.lo], [p.la, p.lo]) < 0.06 && difMin(k.t, p.t) < 10 && l.length > 1 && l[l.length - 2].v <= 4) { l[l.length - 1] = p; return; }
+      l.push(p);
+    });
+    return l;
+  }
+  function localPerto(locais, t) {
+    var melhor = '', dm = 1e9;
+    (locais || []).forEach(function (x) { var d = Math.abs(difMin(x[0], t)); if (d < dm) { dm = d; melhor = [x[1], x[2]].filter(Boolean).join(' - '); } });
+    return dm <= 30 ? melhor : '';
+  }
+  /**
+   * Lê o trajeto e devolve o que aconteceu de verdade na viagem:
+   * horários reais (saída da JBS, chegada/saída da granja, chegada na JBS), paradas fora da rota, km, velocidade.
+   * ctx: { v: viagem, granja: [lat,lng]|null, jbs, garagem, raioG (km), paradaMin, velAlerta, locais, segs: true para devolver a linha do tempo completa }
+   */
+  function analisarRota(pts, ctx) {
+    ctx = ctx || {}; var v = ctx.v || {};
+    var jbs = ctx.jbs || JBS_PADRAO, gar = ctx.garagem || GARAGEM_PADRAO, raioG = ctx.raioG || 0.7, raioJ = 0.8, raioGar = 0.35, parMin = ctx.paradaMin || 10;
+    var R = { v: 1, n: pts.length, cob: '', sOri: '', cG: '', sG: '', cD: '', km: '', kmO: '', vmax: 0, exc: 0, par: [], parMin: 0, parQtd: 0, ginf: null, gfonte: '', dif: {}, flags: [] };
+    /* tira pontos "pulando" (GPS que salta longe e volta) */
+    pts = pts.filter(function (p, i) {
+      if (i === 0 || i === pts.length - 1) return true;
+      var a = pts[i - 1], b = pts[i + 1], dab = distKmN([a.la, a.lo], [p.la, p.lo]), dac = distKmN([a.la, a.lo], [b.la, b.lo]), h = Math.max(difMin(a.t, p.t), 0.5) / 60;
+      return !(dab > 2 && dab / h > 150 && dac < dab / 2);
+    });
+    R.n = pts.length;
+    if (pts.length < 2) { R.cob = 'sem'; return R; }
+    var granja = ctx.granja || null;
+    var inicioOk = !v.inicio || pts[0].t <= somaMinN(v.inicio, 20);
+    var zona = function (p) {
+      var ll = [p.la, p.lo];
+      if (granja && distKmN(ll, granja) <= raioG) return 'granja';
+      if (distKmN(ll, jbs) <= raioJ) return 'jbs';
+      if (distKmN(ll, gar) <= raioGar) return 'garagem';
+      return '';
+    };
+    /* 1) trechos parado / andando */
+    var parado = function (p) { return (p.v || 0) <= 4; };
+    var runs = [];
+    pts.forEach(function (p, i) { var st = parado(p) ? 'P' : 'M'; var r = runs[runs.length - 1]; if (r && r.st === st) r.f = i; else runs.push({ st: st, i: i, f: i }); });
+    var durRun = function (r) { var fimT = r.f + 1 < pts.length ? pts[r.f + 1].t : pts[r.f].t; return difMin(pts[r.i].t, fimT); };
+    var juntar = function () { var o = []; runs.forEach(function (r) { var u = o[o.length - 1]; if (u && u.st === r.st) u.f = r.f; else o.push({ st: r.st, i: r.i, f: r.f }); }); runs = o; };
+    runs.forEach(function (r) { if (r.st === 'P' && durRun(r) < 3) r.st = 'M'; }); juntar();
+    runs.forEach(function (r, k) {
+      if (r.st !== 'M' || k === 0 || k === runs.length - 1) return;
+      var d = 0; for (var q = r.i; q < r.f + 1 && q + 1 < pts.length; q++) d += distKmN([pts[q].la, pts[q].lo], [pts[q + 1].la, pts[q + 1].lo]);
+      if (durRun(r) < 3 && d < 0.3) r.st = 'P';
+    }); juntar();
+    var segs = runs.map(function (r) {
+      var a = pts[r.i], fimT = r.f + 1 < pts.length ? pts[r.f + 1].t : pts[r.f].t, s = { tipo: r.st === 'P' ? 'PAR' : 'MOV', i: a.t, f: fimT, m: difMin(a.t, fimT), km: 0, vmax: 0, la: 0, lo: 0, zona: '', a: r.i, b: r.f };
+      var n = 0;
+      for (var q = r.i; q <= r.f; q++) {
+        var p = pts[q]; s.la += p.la; s.lo += p.lo; n++; if (p.v > s.vmax) s.vmax = p.v;
+        if (q + 1 < pts.length && (q < r.f || r.st === 'M')) s.km += distKmN([p.la, p.lo], [pts[q + 1].la, pts[q + 1].lo]);
+      }
+      s.la /= n; s.lo /= n; s.km = Math.round(s.km * 10) / 10;
+      return s;
+    });
+    /* 2) granja: a cadastrada ou, se não tiver, a parada longa mais longe da JBS (≥ 20 min, a mais de 3 km) */
+    var ini = v.inicio ? difMin(v.inicio, pts[0].t) : null;
+    var dentro = function (s) { return (!v.inicio || s.f >= somaMinN(v.inicio, -15)) && (!v.fim || s.i <= somaMinN(v.fim, 20)); };
+    var candidatos = segs.filter(function (s) { return s.tipo === 'PAR' && s.m >= 20 && dentro(s) && distKmN([s.la, s.lo], jbs) > 3 && distKmN([s.la, s.lo], gar) > 3; });
+    if (!granja && candidatos.length) {
+      var ci = v.inicio_carga, sg = v.saida_granja;
+      var pelaEtapa = ci ? candidatos.filter(function (s) { return s.i <= somaMinN(ci, 15) && s.f >= somaMinN(ci, -15); })[0] : null;
+      var maior = candidatos.slice().sort(function (a, b) { return b.m - a.m; })[0];
+      var escolhida = pelaEtapa || maior;
+      granja = [escolhida.la, escolhida.lo]; R.ginf = [Math.round(escolhida.la * 1e6) / 1e6, Math.round(escolhida.lo * 1e6) / 1e6, escolhida.m]; R.gfonte = pelaEtapa ? 'etapa' : 'maior';
+    } else if (granja && candidatos.length) {
+      /* cadastro da granja pode estar errado: o carregamento aconteceu numa parada longe do ponto cadastrado */
+      var ci2 = v.inicio_carga;
+      var pe = ci2 ? candidatos.filter(function (s) { return s.i <= somaMinN(ci2, 15) && s.f >= somaMinN(ci2, -15); })[0] : null;
+      if (pe && distKmN([pe.la, pe.lo], granja) > 2 && pe.m >= 30) R.flags.push({ k: 'gcad', g: 1, t: 'O carregamento foi numa parada a ' + Math.round(distKmN([pe.la, pe.lo], granja)) + ' km do local da granja no cadastro — confira o cadastro' });
+    }
+    var zs = pts.map(zona);
+    segs.forEach(function (s) {
+      var c = {}; for (var q = s.a; q <= s.b; q++) c[zs[q]] = (c[zs[q]] || 0) + 1;
+      var melhor = '', n = -1; Object.keys(c).forEach(function (k) { if (c[k] > n) { n = c[k]; melhor = k; } }); s.zona = melhor;
+      s.loc = localPerto(ctx.locais, s.i);
+      if (s.tipo === 'PAR') s.cls = s.zona === 'granja' ? 'Na granja' : s.zona === 'jbs' ? 'Na JBS' : s.zona === 'garagem' ? 'Garagem' : s.m >= 360 ? 'Pernoite' : s.m >= 90 ? 'Parada longa' : s.m >= 15 ? 'Refeição / espera' : 'Parada curta';
+      else s.cls = '';
+    });
+    /* 3) horários reais pelas cercas */
+    var i0 = 0;
+    if (v.inicio) { while (i0 < pts.length && pts[i0].t < somaMinN(v.inicio, -15)) i0++; }
+    var base = function (z) { return z === 'jbs' || z === 'garagem'; };
+    var iSai = -1;
+    for (var a = i0; a < pts.length; a++) { if (!base(zs[a]) && !parado(pts[a])) { iSai = a; break; } }
+    if (inicioOk) { if (iSai > i0 && base(zs[iSai - 1])) R.sOri = pts[iSai - 1].t; else if (iSai >= 0) R.sOri = pts[iSai].t; }
+    var iCG = -1, iCD = -1, iSG = -1;
+    /* chegada na granja = 1ª vez que ENTRA na cerca e fica (5 min ou mais lá dentro) — passar perto não conta */
+    if (granja && inicioOk) for (var b = Math.max(iSai, i0); b < pts.length && b >= 0; b++) {
+      if (zs[b] !== 'granja' || (b > 0 && zs[b - 1] === 'granja' && b > Math.max(iSai, i0))) continue;
+      var bf = b; while (bf + 1 < pts.length && zs[bf + 1] === 'granja') bf++;
+      var fimVisita = bf + 1 < pts.length ? pts[bf + 1].t : pts[bf].t;
+      if (difMin(pts[b].t, fimVisita) >= 5 || bf === pts.length - 1) { iCG = b; break; }
+      b = bf;
+    }
+    if (iCG >= 0) {
+      for (var c2 = iCG; c2 < pts.length; c2++) if (zs[c2] === 'jbs') { iCD = c2; break; }
+      var lim = iCD >= 0 ? iCD : pts.length;
+      for (var d2 = lim - 1; d2 >= iCG; d2--) if (zs[d2] === 'granja') { iSG = d2; break; }
+      if (iCD < 0 && iSG === pts.length - 1) iSG = -1; /* ainda está na granja */
+      R.cG = pts[iCG].t;
+      if (iSG >= 0) R.sG = iSG + 1 < pts.length ? pts[iSG + 1].t : pts[iSG].t;
+      if (iCD >= 0) R.cD = pts[iCD].t;
+    }
+    /* 4) km, velocidade, paradas fora */
+    var fimRef = v.fim ? somaMinN(v.fim, 10) : '9999';
+    var noTrecho = function (t) { return (!v.inicio || t >= somaMinN(v.inicio, -15)) && t <= fimRef; };
+    var km = 0, od0 = null, od1 = null;
+    for (var e = 0; e + 1 < pts.length; e++) {
+      if (!noTrecho(pts[e].t)) continue;
+      if (!parado(pts[e]) || !parado(pts[e + 1])) km += distKmN([pts[e].la, pts[e].lo], [pts[e + 1].la, pts[e + 1].lo]);
+      if (pts[e].od) { if (od0 === null) od0 = pts[e].od; od1 = pts[e + 1].od || od1; }
+      if (pts[e].v > R.vmax) R.vmax = pts[e].v;
+      if (ctx.velAlerta && pts[e].v > ctx.velAlerta && !(pts[e - 1] && pts[e - 1].v > ctx.velAlerta)) R.exc++;
+    }
+    R.km = Math.round(km * 10) / 10; R.kmO = od0 !== null && od1 !== null && od1 >= od0 ? od1 - od0 : '';
+    var limPar = R.cD || (v.fim || '9999');
+    segs.forEach(function (s) {
+      if (s.tipo !== 'PAR' || s.zona || s.m < parMin) return;
+      if (s.f <= (R.sOri || (v.inicio ? somaMinN(v.inicio, -15) : '')) || s.i >= limPar) return;
+      R.par.push({ i: s.i, f: s.f, m: s.m, la: Math.round(s.la * 1e5) / 1e5, lo: Math.round(s.lo * 1e5) / 1e5, loc: s.loc, ig: pts[s.a].ig });
+    });
+    R.par = R.par.slice(0, 30);
+    R.parQtd = R.par.length; R.parMin = R.par.reduce(function (t, p) { return t + p.m; }, 0);
+    /* 5) cobertura do trajeto */
+    var pIni = pts[0].t, pFim = pts[pts.length - 1].t;
+    R.cob = (!v.inicio || pIni <= somaMinN(v.inicio, 20)) && (!v.fim || pFim >= somaMinN(v.fim, -20)) ? 'completa' : 'parcial';
+    /* 6) botão × Sascar */
+    if (!inicioOk) R.cob = 'parcial';
+    var dif = function (k, real) { if (real && v[k]) R.dif[k] = difMin(real, v[k]); };
+    dif('chegada_granja', R.cG); dif('saida_granja', R.sG); dif('chegada_destino', R.cD);
+    if (R.sOri && v.inicio) R.dif.inicio = difMin(v.inicio, R.sOri);
+    var NOM = { chegada_granja: 'Cheguei na granja', saida_granja: 'Saí da granja', chegada_destino: 'Cheguei na JBS' };
+    Object.keys(NOM).forEach(function (k) {
+      var x = R.dif[k]; if (x === undefined || x === null) return;
+      if (x > 20) R.flags.push({ k: 'btn', g: x > 60 ? 2 : 1, t: 'Botão "' + NOM[k] + '" marcado ' + hm(x).replace(':', 'h') + ' depois do horário real (Sascar ' + txt(k === 'chegada_granja' ? R.cG : k === 'saida_granja' ? R.sG : R.cD).slice(11, 16) + ')' });
+      else if (x < -15) R.flags.push({ k: 'btn', g: 2, t: 'Botão "' + NOM[k] + '" marcado ' + hm(-x).replace(':', 'h') + ' ANTES de chegar/sair de verdade (Sascar ' + txt(k === 'chegada_granja' ? R.cG : k === 'saida_granja' ? R.sG : R.cD).slice(11, 16) + ')' });
+    });
+    if (R.dif.inicio > 30) R.flags.push({ k: 'saida', g: 1, t: 'Iniciou a viagem no app e só saiu da JBS/garagem ' + hm(R.dif.inicio).replace(':', 'h') + ' depois' });
+    if (R.parQtd) R.flags.push({ k: 'par', g: R.parMin >= 30 ? 2 : 1, t: R.parQtd + ' parada' + (R.parQtd > 1 ? 's' : '') + ' fora da granja/JBS: ' + hm(R.parMin).replace(':', 'h') + ' parado' });
+    if (R.exc) R.flags.push({ k: 'vel', g: 1, t: 'Passou de ' + ctx.velAlerta + ' km/h ' + R.exc + 'x (máx. ' + R.vmax + ' km/h)' });
+    if (!R.cG && v.chegada_granja && R.cob === 'completa') R.flags.push({ k: 'semg', g: 1, t: 'O caminhão não aparece parado na granja no trajeto da Sascar — confira o local da granja' });
+    if (ctx.segs) R.segs = segs.map(function (s) { return { tipo: s.tipo, i: s.i, f: s.f, m: s.m, km: s.km, vmax: s.vmax, la: s.la, lo: s.lo, zona: s.zona, cls: s.cls, loc: s.loc }; });
+    if (granja) R.granja = granja;
+    return R;
+  }
+  function somaMinN(ts, m) { var x = mins(ts); return x === null ? '' : deMins(x + m); }
+  /** grava na viagem o resumo da conferência (o trajeto completo fica na aba Rotas) */
+  function aplicarConferencia(v, R) {
+    v.rast_saida_origem = R.sOri || ''; v.rast_chegada_granja = R.cG || ''; v.rast_saida_granja = R.sG || ''; v.rast_chegada_destino = R.cD || '';
+    v.rast_km = R.km === '' ? '' : R.km; v.paradas_qtd = R.parQtd; v.paradas_min = R.parMin;
+    var c = { v: 1, cob: R.cob, n: R.n, kmO: R.kmO, vmax: R.vmax, exc: R.exc, par: R.par, dif: R.dif, flags: R.flags, ginf: R.ginf, gf: R.gfonte, em: R.em || '' };
+    var s = JSON.stringify(c);
+    if (s.length > 40000) { c.par = c.par.slice(0, 8); s = JSON.stringify(c); }
+    v.conferencia = s;
+    return v;
+  }
+
+  function etapaMinimos(cfgRaw) { var o = {}; lista(txt(cfgRaw.etapa_min || 'chegada_granja:10;inicio_carga:2;saida_granja:20;chegada_destino:15')).forEach(function (x) { var p = x.split(':'); if (p[1]) o[txt(p[0])] = Number(p[1]) || 0; }); return o; }
+
   /* ------------------------------------------------------------ dados enviados ao app */
   function montarDados(store, u) {
     var cfg = cfgObj(store), pc = cfgPublica(cfg), g = gestor(u), hoje = dataDe(store.agora());
@@ -1225,6 +1492,7 @@ var NUCLEO = (function () {
     var ocorr = store.lerRecentes('Ocorrencias', 2000).filter(function (o) { return o.status !== 'Tratada' || recente('data_hora')(o); });
     var docs = store.lerRecentes('Documentos', 3000).filter(recente('data_hora'));
     if (!g) { viagens = viagens.filter(meu); jornadas = jornadaSascar(cfg) ? [] : jornadas.filter(meu); ocorr = ocorr.filter(meu); docs = docs.filter(meu); }
+    if (!g) viagens = viagens.map(function (x) { ['rast_saida_origem', 'rast_chegada_granja', 'rast_saida_granja', 'rast_chegada_destino', 'rast_km', 'atraso_real', 'paradas_qtd', 'paradas_min', 'conferencia', 'hp_conferida'].forEach(function (k) { delete x[k]; }); x.alertas = lista(x.alertas).filter(function (a) { return !/^(Etapas juntas|Justificou|Chegada na granja marcada|Motorista mudou)/.test(a) && a.indexOf(' marcada a ') < 0; }).join('; '); return x; });
     var rast = podeRast(u);
     if (!rast) viagens = viagens.map(function (x) {
       x.km_rast_inicial = ''; x.km_rast_final = ''; x.km_rast_rodado = '';
@@ -1452,8 +1720,17 @@ var NUCLEO = (function () {
     if (!gestor(ctx.u) && comGranja(ctx.cfgRaw, v.operacao)) {
       for (var ie = 0; ie < ETAPAS.indexOf(et); ie++) if (!v[ETAPAS[ie]]) throw erro('Não dá pra pular etapa. Falta marcar: ' + NOME_ETAPA[ETAPAS[ie]] + '. Siga a ordem: saída → granja → carregamento → carregado → frigorífico → encerrar.');
     }
+    var antEt = ETAPAS[ETAPAS.indexOf(et) - 1], minEt = etapaMinimos(ctx.cfgRaw)[et];
+    if (antEt && v[antEt] && minEt && difMin(v[antEt], ctx.ts) !== null && difMin(v[antEt], ctx.ts) < minEt)
+      addAlerta(v, 'Etapas juntas: "' + NOME_ETAPA[et] + '" ' + Math.max(0, difMin(v[antEt], ctx.ts)) + ' min depois de "' + NOME_ETAPA[antEt] + '"');
     v[et] = ctx.ts;
     completarRast(ctx, v.placa, d, false);
+    if (d.lat && Number(d.prec || 0) <= 800) {
+      var alvoEt = et === 'chegada_destino' ? (coordDeTexto(ctx.cfgRaw.destino_coord) || JBS_PADRAO) : (function () { var it0 = v.integrado_id ? ctx.store.achar('Integrados', v.integrado_id) : null; var a0 = it0 ? Number(String(it0.latitude).replace(',', '.')) : NaN, b0 = it0 ? Number(String(it0.longitude).replace(',', '.')) : NaN; return isNaN(a0) || isNaN(b0) || !a0 ? null : [a0, b0]; })();
+      var dEt = alvoEt ? distKmN([Number(d.lat), Number(d.lng)], alvoEt) : null, rEt = Number(String(ctx.cfgRaw.etapa_raio_km || '2').replace(',', '.')) || 2;
+      if (dEt !== null && dEt > rEt) addAlerta(v, '"' + NOME_ETAPA[et] + '" marcada a ' + (Math.round(dEt * 10) / 10) + ' km ' + (et === 'chegada_destino' ? 'da JBS' : 'da granja'));
+    }
+    if (txt(d.justificativa)) addAlerta(v, 'Justificou "' + NOME_ETAPA[et] + '": ' + txt(d.justificativa).slice(0, 160));
     if (d.nf && !v.nf) v.nf = txt(d.nf);
     var g = gpsDe(v); if (d.lat) { g[et] = d.lat + ',' + d.lng; v.gps = JSON.stringify(g); }
     v.atualizado_em = ctx.agora; recalcViagem(v, ctx.cfg);
@@ -1496,7 +1773,7 @@ var NUCLEO = (function () {
     return { ref: v.numero, log: 'Encerrou viagem', det: v.placa + ' · ' + v.km_rodado + ' km · ' + v.dur_total };
   };
 
-  var EDITAVEIS = ['data', 'operacao', 'placa', 'nf', 'destino', 'hora_prevista', 'inicio', 'chegada_granja', 'inicio_carga', 'saida_granja', 'chegada_destino', 'fim', 'km_inicial', 'km_final', 'obs', 'status', 'alertas'];
+  var EDITAVEIS = ['data', 'operacao', 'placa', 'nf', 'destino', 'hora_prevista', 'inicio', 'chegada_granja', 'inicio_carga', 'saida_granja', 'chegada_destino', 'fim', 'km_inicial', 'km_final', 'obs', 'status', 'alertas', 'hp_conferida'];
   OPS.viagem_editar = function (ctx, d) {
     var v = acharViagem(ctx.store, d.viagem_uid);
     if (!v) throw erro('Viagem não encontrada.');
@@ -1518,6 +1795,8 @@ var NUCLEO = (function () {
     if (g && (c.motorista_id !== undefined)) { var am = v.motorista; preencherMotoristas(ctx, v, txt(c.motorista_id)); if (am !== v.motorista) { antes.motorista = am; depois.push('motorista'); } }
     if (c.motorista2_id !== undefined) { var a2 = v.motorista2; preencherMotoristas(ctx, v, undefined, txt(c.motorista2_id)); if (a2 !== v.motorista2) { antes.motorista2 = a2; depois.push('motorista2'); } }
     if (!depois.length) return { aviso: 'Nada mudou.', ref: v.numero };
+    if (depois.indexOf('hora_prevista') >= 0 && !g) addAlerta(v, 'Motorista mudou o horário previsto de ' + (antes.hora_prevista || 'vazio') + ' para ' + (v.hora_prevista || 'vazio'));
+    if (depois.indexOf('hora_prevista') >= 0 && g && c.hp_conferida === undefined) v.hp_conferida = 'Corrigido por ' + txt(ctx.u.nome).split(' ')[0] + ' em ' + txt(ctx.agora).slice(0, 16);
     if (depois.indexOf('placa') >= 0) { var cam = ctx.store.achar('Caminhoes', v.placa); v.frota = cam ? cam.frota : ''; }
     if (depois.indexOf('inicio') >= 0 && v.inicio) v.data = dataDe(v.inicio);
     if (v.km_final !== '' && v.km_inicial !== '' && v.km_final < v.km_inicial) throw erro('KM final menor que o KM inicial.');
@@ -1906,6 +2185,11 @@ var NUCLEO = (function () {
         try { return { ok: true, dados: { posicoes: posicoesFrota(store, cfgObj(store)), agora: Date.now() } }; }
         catch (e1) { try { store.log && store.log(e1); } catch (x) {} return { ok: false, erro: 'RAST', msg: 'Rastreador sem resposta agora.' }; }
       }
+      if (acao === 'rota') {
+        if (!gestor(u)) return { ok: false, erro: 'PERM', msg: 'Só para gestores.' };
+        var rt = typeof rotaLer_ === 'function' ? rotaLer_(txt(dados.uid)) : (store.lerRota ? store.lerRota(txt(dados.uid)) : null);
+        return { ok: true, dados: rt || { pontos: '', locais: [] } };
+      }
       if (acao === 'periodo') {
         if (!gestor(u)) return { ok: false, erro: 'PERM', msg: 'Só para gestores.' };
         var de = txt(dados.de), ate = txt(dados.ate);
@@ -1920,6 +2204,7 @@ var NUCLEO = (function () {
   }
 
   return { VERSAO: 'jornada-sascar-1', SCHEMA: SCHEMA, CONFIG_PADRAO: CONFIG_PADRAO, api: api, recalcViagem: recalcViagem, recalcJornada: recalcJornada, cfgPublica: cfgPublica, cfgObj: cfgObj, coordDeTexto: coordDeTexto,
+    analisarRota: analisarRota, aplicarConferencia: aplicarConferencia, rotaCodificar: rotaCodificar, rotaDecodificar: rotaDecodificar, rotaJuntar: rotaJuntar, previstoMin: previstoMin, distKm: distKmN, etapaMinimos: etapaMinimos, JBS_PADRAO: JBS_PADRAO, GARAGEM_PADRAO: GARAGEM_PADRAO,
     jornadaSascar: jornadaSascar, montarJornadasSascar: montarJornadasSascar, aplicarJornadasSascar: aplicarJornadasSascar, casarMotoristaSascar: casarMotoristaSascar, NOME_EV_SASCAR: NOME_EV,
     util: { mins: mins, deMins: deMins, difMin: difMin, hm: hm, somaDias: somaDias, num: num, chave: chave, lista: lista, txt: txt, dataDe: dataDe, tsValido: tsValido, dataISO: dataISO } };
 })();
@@ -2158,6 +2443,7 @@ function storeDemo() {
   return DEMO_STORE;
 }
 function chamarUma(acao, dados) {
+  if (DEMO && acao === 'rota') return esperar(300).then(function () { return rotaDemo(dados.uid); });
   if (DEMO) {
     return esperar(acao === 'dados' ? 120 : 380).then(function () {
       if (!navigator.onLine && acao === 'lote') { var x = new Error('Sem sinal'); x.rede = true; throw x; }
@@ -2470,14 +2756,15 @@ function tocarSinc() {
 }
 function navHtml(r) {
   var itens = gestor()
-    ? [['aovivo', 'casa', 'Ao vivo'], ['motoristas', 'pessoas', 'Motoristas'], ['viagens', 'lista', 'Viagens'], ['ocorrencias', 'alerta', 'Ocorrências'], ['jornada', 'relogio', 'Jornada'], ['mais', 'grafico', 'Mais']]
+    ? [['aovivo', 'casa', 'Ao vivo'], ['viagens', 'lista', 'Viagens'], ['ocorrencias', 'alerta', 'Ocorrências'], ['mais', 'grafico', 'Mais']]
     : [['inicio', 'casa', 'Início'], ['viagens', 'lista', 'Viagens'], ['rotas', 'mapa', 'Rotas']].concat(podeRast() ? [['mapa', 'satelite', 'Frota']] : []).concat(ehGestor() ? [['painel', 'grafico', 'Painel']] : [['perfil', 'pessoa', 'Eu']]);
   var abertas = gestor() ? (V().ocorrencias || []).filter(function (o) { return o.status === 'Aberta'; }).length : 0;
   var base = r.split('/')[0];
   if (base === 'viagem') base = 'viagens';
   if (base === 'contatos') base = 'rotas';
-  if (['indicadores', 'documentos', 'cad', 'fechamento'].indexOf(base) >= 0 || (base === 'mapa' && gestor())) base = 'mais';
+  if (['indicadores', 'documentos', 'cad', 'fechamento', 'conferencia'].indexOf(base) >= 0 || (base === 'mapa' && gestor())) base = 'mais';
   if (base === 'rjornada') base = 'jornada';
+  if (gestor() && (base === 'jornada' || base === 'motoristas')) base = 'mais';
   if (base === 'jornada' && !gestor()) base = 'perfil';
   return '<nav class="nav" style="--n:' + itens.length + '">' + itens.map(function (i) {
     return '<a href="#' + i[0] + '" class="' + (base === i[0] ? 'on' : '') + '">' + ic(i[1]) + i[2] + (i[0] === 'ocorrencias' && abertas ? '<span class="bolinha">' + abertas + '</span>' : '') + '</a>';
@@ -2711,15 +2998,17 @@ function cartaoViagemAtual(vg) {
 function marcarEtapa(uid, etapa) {
   var vg = acharV(V(), uid); if (!vg) return;
   if (etapa === 'fim') return formEncerrar(uid);
-  if (etapa === 'saida_granja') return formSaidaGranja(uid);
   var ts = agoraTs(), bt = document.getElementById('bt-etapa');
-  if (bt) { bt.disabled = true; bt.innerHTML = '<span class="roda" style="width:20px;height:20px;border-width:3px"></span> Marcando ' + ts.slice(11, 16) + '…'; }
+  if (bt) { bt.disabled = true; bt.innerHTML = '<span class="roda" style="width:20px;height:20px;border-width:3px"></span> ' + (etapa === 'saida_granja' ? 'Conferindo' : 'Marcando ' + ts.slice(11, 16)) + '…'; }
   gpsRapido().then(function (g) {
-    registrar('viagem_etapa', Object.assign({ viagem_uid: uid, etapa: etapa }, g || {}), PROXIMA[etapa].replace('Cheguei', 'Chegada') + ' às ' + ts.slice(11, 16), ts);
+    conferirEtapa(vg, etapa, ts, g, function (extra) {
+      if (etapa === 'saida_granja') return formSaidaGranja(uid, ts, Object.assign({}, g || {}, extra));
+      registrar('viagem_etapa', Object.assign({ viagem_uid: uid, etapa: etapa }, g || {}, extra), PROXIMA[etapa].replace('Cheguei', 'Chegada') + ' às ' + ts.slice(11, 16), ts);
+    });
   });
 }
-function formSaidaGranja(uid) {
-  var vg = acharV(V(), uid), foto = null, ts = agoraTs();
+function formSaidaGranja(uid, ts0, g0) {
+  var vg = acharV(V(), uid), foto = null, ts = ts0 || agoraTs();
   abrirFolha(cabFolha('Carregado! Saindo da granja', 'Saída às ' + ts.slice(11, 16) + ' · ' + esc(vg.integrado || '')) +
     '<label class="campo"><span>Nº da nota fiscal <em>(se já tiver)</em></span><input class="inp grande" id="nf" inputmode="numeric" value="' + esc(vg.nf || '') + '" placeholder="000000"></label>' +
     '<div class="campo"><span>Foto da NF / GTA <em>(vai direto para a planilha)</em></span><div class="botoes-foto"><label class="btn ouro">' + ic('camera') + 'Tirar foto<input type="file" accept="image/*" capture="environment" hidden id="f1"></label><label class="btn branco">' + ic('galeria') + 'Da galeria<input type="file" accept="image/*,application/pdf" hidden id="f2"></label></div><div id="prev"></div></div>' +
@@ -2730,7 +3019,7 @@ function formSaidaGranja(uid) {
       f.querySelector('#ok').onclick = function () {
         var nf = f.querySelector('#nf').value.trim();
         fecharFolha();
-        gpsRapido().then(function (g) {
+        (g0 ? Promise.resolve(g0) : gpsRapido()).then(function (g) {
           registrar('viagem_etapa', Object.assign({ viagem_uid: uid, etapa: 'saida_granja', nf: nf }, g || {}), 'Saída da granja às ' + ts.slice(11, 16), ts);
           if (foto) registrar('documento', { viagem_uid: uid, tipo: 'Nota fiscal', nf: nf, arquivo: { mime: foto.mime, dados: foto.dados, nome: foto.nome } });
         });
@@ -2795,12 +3084,14 @@ function formViagem(paraMotorista) {
   var jAb = motId ? jornadaAbertaDe(v, motId) : null;
   var st = { op: cfg.operacoes[0], placa: (jAb && jAb.placa) || PREF.placa || ((pessoaDe(motId) || {}).placa_padrao) || '', integ: null, livre: '', busca: '', mot: motId };
   var motoristas = (v.equipe || []).filter(function (e) { return ativo(e) && e.perfil === 'Motorista'; });
+  var fotoObrig = !g && cfg.foto_gta !== false, fotoGta = null;
   abrirFolha(cabFolha(g ? 'Lançar viagem' : 'Nova viagem', 'Preencha com a programação que chegou. O horário de agora vai como início.') +
     (g ? '<label class="campo"><span>Motorista</span><select class="inp" id="mot"><option value="">Escolha…</option>' + motoristas.map(function (m) { return '<option value="' + m.id + '"' + (m.id === motId ? ' selected' : '') + '>' + esc(m.nome) + '</option>'; }).join('') + '</select></label>' : '') +
     '<div class="campo"><span>Operação</span><div class="escolhas" id="ops">' + cfg.operacoes.map(function (o) { return '<button class="escolha" data-op="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div></div>' +
     '<label class="campo"><span>Caminhão</span><select class="inp" id="placa"><option value="">Escolha a placa…</option>' + (v.caminhoes || []).filter(ativo).map(function (c) { return '<option value="' + c.placa + '">' + esc(frotaTxt(c)) + '</option>'; }).join('') + '</select></label><div id="aviso-placa"></div>' +
     '<div class="campo" id="bloco-integ"><span>Integrado (granja)</span><div id="integ"></div></div>' +
-    '<div class="duas"><label class="campo"><span>Previsto na granja <em>(programação)</em></span><input class="inp" type="time" id="hp"></label><label class="campo"><span>Nº NF <em>(se já tiver)</em></span><input class="inp" id="nf" inputmode="numeric"></label></div>' +
+    '<div class="duas"><label class="campo"><span>Previsto na granja <em>(o horário da NF/GTA)</em></span><input class="inp" type="time" id="hp"></label><label class="campo"><span>Nº NF <em>(se já tiver)</em></span><input class="inp" id="nf" inputmode="numeric"></label></div>' +
+    '<div class="campo" id="bloco-gta"><span>Foto da NF / GTA <em>' + (fotoObrig ? '(obrigatória — mostra o horário do carregamento)' : '(opcional)') + '</em></span><div class="botoes-foto"><label class="btn ouro">' + ic('camera') + 'Tirar foto<input type="file" accept="image/*" capture="environment" hidden id="fg1"></label><label class="btn branco">' + ic('galeria') + 'Da galeria<input type="file" accept="image/*,application/pdf" hidden id="fg2"></label></div><div id="prevg"></div></div>' +
     '<label class="campo"><span>KM inicial (painel do caminhão)</span><input class="inp grande num" id="km" inputmode="numeric" placeholder="000000" autocomplete="off"></label><div class="km-dica" id="km-dica"></div>' +
     '<details class="campo"><summary style="font-weight:700;color:var(--azul);cursor:pointer">Mais opções (2º motorista, destino)</summary>' +
     '<label class="campo"><span>2º motorista <em>(se for em dupla)</em></span><select class="inp" id="m2"><option value="">Sozinho</option>' + motoristas.map(function (m) { return '<option value="' + m.id + '">' + esc(m.nome) + '</option>'; }).join('') + '</select></label>' +
@@ -2809,7 +3100,7 @@ function formViagem(paraMotorista) {
     '<div class="botoes-folha"><button class="btn verde gigante cheio" id="ok">' + ic('play') + 'Iniciar viagem</button></div>',
     function (f) {
       var $ = function (s) { return f.querySelector(s); };
-      var desenharOps = function () { f.querySelectorAll('[data-op]').forEach(function (b) { b.classList.toggle('on', b.dataset.op === st.op); }); $('#bloco-integ').style.display = comGranja(st.op) ? '' : 'none'; };
+      var desenharOps = function () { f.querySelectorAll('[data-op]').forEach(function (b) { b.classList.toggle('on', b.dataset.op === st.op); }); $('#bloco-integ').style.display = comGranja(st.op) ? '' : 'none'; if ($('#bloco-gta')) $('#bloco-gta').style.display = comGranja(st.op) ? '' : 'none'; };
       f.querySelectorAll('[data-op]').forEach(function (b) { b.onclick = function () { st.op = b.dataset.op; desenharOps(); }; });
       var desenharPlaca = function () {
         var c = caminhaoDe(st.placa), uso = (v.emUso || []).filter(function (x) { return x.placa === st.placa && x.motorista_id !== st.mot; })[0];
@@ -2850,11 +3141,15 @@ function formViagem(paraMotorista) {
         bi.oninput = listar; listar();
       };
       desenharOps(); desenharPlaca(); desenharInteg();
+      var tratarGta = function (inp) { inp.onchange = function () { if (!inp.files[0]) return; prepararDoc(inp.files[0]).then(function (x) { fotoGta = x; $('#prevg').innerHTML = '<div class="previa">' + (x.pdf ? '<div class="pdf">' + ic('doc') + esc(x.nome) + '</div>' : '<img alt="" src="' + x.previa + '">') + '<button id="tirag">' + ic('x') + '</button></div>'; $('#tirag').onclick = function () { fotoGta = null; $('#prevg').innerHTML = ''; }; }, function (e) { toast(e.message, true); }); }; };
+      tratarGta($('#fg1')); tratarGta($('#fg2'));
       $('#ok').onclick = function () {
         var k = numero($('#km').value), c = caminhaoDe(st.placa);
         if (g && !st.mot) return toast('Escolha o motorista.', true);
         if (!st.placa) return toast('Escolha o caminhão.', true);
         if (comGranja(st.op) && !st.integ) return toast('Escolha o integrado (granja).', true);
+        if (fotoObrig && comGranja(st.op) && !$('#hp').value) return toast('Digite o horário previsto na granja (está na NF/GTA).', true);
+        if (fotoObrig && comGranja(st.op) && !fotoGta) return toast('Tire a foto da NF/GTA — ela mostra o horário do carregamento.', true);
         if (k === '') return toast('Digite o KM inicial do painel.', true);
         var aberta = viagemAbertaDe(v, st.mot);
         if (aberta) return toast('Ainda tem uma viagem aberta (' + (aberta.integrado || aberta.placa) + '). Encerre ela primeiro.', true);
@@ -2869,6 +3164,7 @@ function formViagem(paraMotorista) {
             Object.assign(dados, gp || {});
             if (!jSascar() && !jornadaAbertaDe(V(), st.mot)) { registrar('jornada_inicio', { placa: st.placa, motorista_id: g ? st.mot : undefined }, '', ts); }
             registrar('viagem_iniciar', dados, 'Viagem iniciada às ' + ts.slice(11, 16) + '. Boa viagem!', ts);
+            if (fotoGta) registrar('documento', { viagem_uid: dados.uid_viagem, tipo: 'GTA', nf: dados.nf, arquivo: { mime: fotoGta.mime, dados: fotoGta.dados, nome: fotoGta.nome } });
             if (g) ir('viagens'); else window.scrollTo(0, 0);
           });
         };
@@ -3000,6 +3296,7 @@ function telaViagemDetalhe(uid) {
       intervaloHtml(vg.chegada_destino, vg.fim, 'no frigorífico', 90) + marcoHtml(vg, 'fim', 'Encerramento');
   } else h += marcoHtml(vg, 'inicio', 'Início da viagem') + intervaloHtml(vg.inicio, vg.fim, 'duração', 0) + marcoHtml(vg, 'fim', 'Encerramento');
   h += '</div></div>';
+  if (g && granja) { h += blocoConferenciaViagem(vg); POS_DESENHO = function () { carregarRotaViagem(uid); }; }
   h += '<div class="secao"><h2>Quilometragem</h2></div><div class="km-bloco"><div><small>KM inicial</small><b class="num">' + fmt(vg.km_inicial) + '</b></div><div><small>KM final</small><b class="num">' + fmt(vg.km_final) + '</b></div><div class="rodado"><small>Rodado</small><b class="num">' + (vg.km_final !== '' && vg.km_final !== undefined ? fmt(vg.km_final - vg.km_inicial) : '—') + '</b></div></div>' +
     (podeRast() && vg.km_rast_rodado !== '' && vg.km_rast_rodado !== undefined && vg.km_rast_rodado !== null ? '<p class="fraco" style="margin:8px 2px 0">🛰 Pelo rastreador: <b>' + fmt(vg.km_rast_rodado) + ' km</b>' + (vg.km_final !== '' && Math.abs((vg.km_final - vg.km_inicial) - vg.km_rast_rodado) > (V().config.km_rast_tolerancia || 15) ? ' · <span style="color:#B42318;font-weight:700">diferença de ' + fmt(Math.abs((vg.km_final - vg.km_inicial) - vg.km_rast_rodado)) + ' km</span>' : ' · confere ✓') + '</p>' : '') +
     (podeRast() && vg.status === 'Em andamento' ? '<div style="margin-top:10px">' + blocoRast(vg.placa) + '</div>' : '');
@@ -3185,6 +3482,7 @@ function telaGestor(r) {
     case 'motoristas': return telaRelMotoristas(p[1] ? decodeURIComponent(p[1]) : '');
     case 'mais': return telaMais();
     case 'indicadores': return telaIndicadores();
+    case 'conferencia': return telaConferencia(p[1] || '');
     case 'documentos': return telaDocumentos();
     case 'cad': return telaCadastro(p[1] || 'equipe');
     case 'mapa': return podeRast() ? telaMapa() : telaAoVivo();
@@ -3275,13 +3573,11 @@ function telaAoVivo() {
     '<a class="kpi" href="#viagens" onclick="FV_MODO=\'lista\';FV.st=\'enc\';FV.per=\'hoje\';FV.mot=\'\'"><b class="num">' + finHoje.length + '<span class="kpi-sub">/' + deHoje.length + '</span></b><small>viagens encerradas hoje</small></a>' +
     '<a class="kpi" href="#indicadores"><b class="num">' + fmt(km) + '</b><small>km rodados hoje</small></a>' +
     '<a class="kpi' + (ocAb.length ? ' vermelho' : '') + '" href="#ocorrencias"><b class="num">' + ocAb.length + '</b><small>ocorrências abertas</small></a></div>';
-  h += rmFaixaAoVivo();
-  h += acoesRapidas(ocAb.length);
-  var modo = podeRast() ? (PREF.vivo || 'mapa') : 'patio', h2 = '';
-  if (podeRast()) h += '<div class="seg seg-vivo" style="margin-top:14px"><button data-vivo="mapa" class="' + (modo === 'mapa' ? 'on' : '') + '">' + ic('mapa') + ' Mapa ao vivo</button><button data-vivo="patio" class="' + (modo === 'patio' ? 'on' : '') + '">' + ic('caminhao') + ' Pátio 3D</button></div>';
+  var modo = podeRast() ? 'mapa' : '', h2 = '';
+  h += '<div class="linha-btns" style="margin-top:12px"><button class="btn pri" onclick="formViagem()">' + ic('mais') + 'Lançar viagem</button></div>';
   if (modo === 'mapa') {
     h += blocoMapaHtml(v, 'min(60vh, 560px)', 'inicio');
-  } else {
+  } else if (modo === 'patio') {
     var cams = (v.caminhoes || []).filter(ativo).slice().sort(function (a, b) { return (Number(a.frota) || 9999) - (Number(b.frota) || 9999); });
     var ultimaDe = function (placa) { var l = (v.viagens || []).filter(function (x) { return x.placa === placa && x.status === 'Finalizada'; }); return l[l.length - 1]; };
     h2 += '<section class="patio"><div class="cab"><h3>Frota ao vivo</h3><small>' + abertas.length + ' de ' + cams.length + ' rodando</small></div>' +
@@ -3299,16 +3595,8 @@ function telaAoVivo() {
     document.querySelectorAll('[data-vivo]').forEach(function (b) { b.onclick = function () { PREF.vivo = b.dataset.vivo; salvarPref(); desenhar(); }; });
     if (modo === 'mapa') { ligarCabMapa(); montarMapa(); }
   };
-  var lanc = lancamentosHoje(v), alV = alertasViagem(v);
-  h += '<div class="secao"><h2>Lançamentos dos motoristas hoje</h2>' + (lanc.length ? '<span class="fraco">' + lanc.length + '</span>' : '') + '</div>' +
-    (lanc.length ? '<div class="lista">' + lanc.slice(0, 8).map(linhaLancamento).join('') + '</div>' + (lanc.length > 8 ? '<details class="mais-lanc"><summary class="ver-mais">+ ' + (lanc.length - 8) + ' lançamentos de hoje</summary><div class="lista" style="margin-top:8px">' + lanc.slice(8).map(linhaLancamento).join('') + '</div></details>' : '') : '<div class="vazio" style="padding:16px"><b>Nenhum lançamento hoje ainda</b>Quando o motorista lançar viagem, etapa ou ocorrência, aparece aqui na hora.</div>');
+  h += '<div class="secao"><h2>Em viagem agora</h2><span class="fraco">' + abertas.length + '</span></div>' + (abertas.length ? '<div class="lista">' + abertas.slice().sort(function (a, b) { return String(a.inicio).localeCompare(String(b.inicio)); }).map(cartaoViagem).join('') + '</div>' : '<div class="vazio" style="padding:14px">Nenhum caminhão em viagem agora.</div>');
   if (ocAb.length) h += '<div class="secao"><h2>Ocorrências abertas</h2><a href="#ocorrencias">Ver todas</a></div><div class="lista">' + ocAb.slice(-3).reverse().map(cartaoOcorrencia).join('') + '</div>';
-  h += '<div class="secao"><h2>Em viagem agora</h2><button class="link" onclick="formViagem()">+ Lançar</button></div>' + (abertas.length ? '<div class="lista">' + abertas.slice().sort(function (a, b) { return String(a.inicio).localeCompare(String(b.inicio)); }).map(cartaoViagem).join('') + '</div>' : '<div class="vazio" style="padding:16px">Nenhum caminhão em viagem agora.</div>');
-  if (alV.length) h += '<details class="cartao avisos-vg" style="margin-top:10px"><summary>' + ic('alerta') + 'Avisos das viagens (' + alV.length + ')</summary><div class="lista" style="margin-top:10px">' + alV.map(alertaHtml).join('') + '</div></details>';
-  h += '<div class="secao"><h2>Encerradas hoje</h2><a href="#viagens" onclick="FV_MODO=\'lista\';FV.st=\'enc\';FV.per=\'hoje\';FV.mot=\'\'">Ver todas</a></div>' +
-    (finHoje.length ? '<div class="lista">' + finHoje.slice().sort(function (a, b) { return String(b.fim).localeCompare(String(a.fim)); }).slice(0, 4).map(cartaoViagem).join('') + (finHoje.length > 4 ? '<a class="ver-mais" href="#viagens" onclick="FV_MODO=\'lista\';FV.st=\'enc\';FV.per=\'hoje\';FV.mot=\'\'">+ ' + (finHoje.length - 4) + ' encerradas hoje · ver todas</a>' : '') + '</div>' : '<div class="vazio" style="padding:16px">Nenhuma viagem encerrada ainda hoje.</div>');
-  if (deHoje.length) h += '<div class="secao"><h2>Viagens de cada motorista hoje</h2><a href="#fechamento">Mês todo</a></div>' + htmlPorMotorista(deHoje, '', "irDiaMot('viagens','%ID%','" + hojeISO() + "')");
-  h += '<div class="atalhos" style="margin-top:16px"><a class="atalho" href="#indicadores"><span class="ico" style="background:#E3EEFF;color:#1665C1">' + ic('grafico') + '</span><span><b>Indicadores</b><small>Onde o tempo está indo</small></span></a><a class="atalho" href="#' + (podeRast() ? 'mapa' : 'cad/integrados') + '"><span class="ico" style="background:#DBF4E8;color:#08794F">' + ic('mapa') + '</span><span><b>' + (podeRast() ? 'Rastreamento' : 'Granjas e rotas') + '</b><small>' + (podeRast() ? 'Frota ao vivo no mapa' : 'Localização das granjas') + '</small></span></a></div>';
   return h;
 }
 function rastVagaHtml(placa) {
@@ -3450,6 +3738,8 @@ function telaMais() {
   var v = V(), it = function (href, ico, cor, t, s) { return '<a class="menu-item" href="' + href + '"><span class="ico" style="' + cor + '">' + ic(ico) + '</span><span>' + t + '<small>' + s + '</small></span><span class="seta">' + ic('dir') + '</span></a>'; };
   var semGps = (v.integrados || []).filter(function (i) { return ativo(i) && !i.latitude && !i.link_rota; }).length;
   return '<div class="secao" style="margin-top:4px"><h2>Mais</h2></div><div class="menu-lista">' +
+    it('#conferencia', 'alvo', 'background:#FDECEC;color:#B42318', 'Conferência das viagens (rastreador)', 'Atraso real na granja, tempo acima do padrão, paradas fora da rota, botões que não conferem · ficha por motorista') +
+    it('#jornada', 'relogio', 'background:#FFF3D1;color:#7A4B00', 'Jornada dos motoristas', 'Jornada pela Sascar: início, fim, horas e extras de cada um') +
     it('#motoristas', 'pessoas', 'background:#FFEBD9;color:#B4570B', 'Relatório por motorista', 'Quem está lançando certo, quem está pela metade e quem não está fazendo') +
     it('#fechamento', 'calendario', 'background:#DFF3EA;color:#08794F', 'Fechamento do mês', 'Viagens de cada motorista por dia, km, horas e extras · baixa em Excel') +
     it('#rjornada', 'relogio', 'background:#FFF3D1;color:#7A4B00', 'Relatório de jornada (imprimir)', 'Espelho por motorista: início, fim, refeição, extras e assinatura · PDF ou Excel') +
@@ -4709,6 +4999,402 @@ function rastDemo() {
 /** o "servidor" da demonstração lê as mesmas posições (para conferir o KM igual na planilha) */
 function rastDemoBruto() { var d = rastDemo(); return Object.keys(d).map(function (p) { var x = d[p]; return { placa: p, lat: x.lat, lon: x.lng, km: x.km, vel: x.vel, ign: x.ign, ts: x.ts, end: x.end }; }); }
 
+
+/* ============================================================ CONFERÊNCIA PELA SASCAR
+   Trajeto de cada viagem, horários reais, padrão de cada granja e relatório por motorista.
+   Só gestão. O servidor (Rota.gs) grava o trajeto e o resumo; aqui o app compara e mostra. */
+var CONF = { per: '30', filtro: '', ordem: 'nota' };
+var ROTA_CACHE = {};
+function confDe(vg) {
+  if (!vg || !vg.conferencia) return null;
+  if (vg._confTxt === vg.conferencia) return vg._conf;
+  var c = null; try { c = JSON.parse(vg.conferencia); } catch (e) { c = null; }
+  try { Object.defineProperty(vg, '_conf', { value: c, writable: true, configurable: true, enumerable: false }); Object.defineProperty(vg, '_confTxt', { value: vg.conferencia, writable: true, configurable: true, enumerable: false }); } catch (e) {}
+  return c;
+}
+function chaveGranja(vg) { return vg.integrado_id ? 'i:' + vg.integrado_id : 'n:' + chave(vg.integrado || ''); }
+function mediana(l) { var x = l.filter(function (n) { return n !== null && !isNaN(n); }).sort(function (a, b) { return a - b; }); if (!x.length) return null; var m = Math.floor(x.length / 2); return x.length % 2 ? x[m] : (x[m - 1] + x[m]) / 2; }
+function hmT(m) { return m === null || m === undefined || isNaN(m) ? '—' : (m < 0 ? '-' : '') + hmCurto(Math.abs(m)).replace(':', 'h'); }
+/** tempos de cada granja pelas viagens com trajeto completo (ida, volta, total, km) */
+function padroesGranjas(viagens) {
+  var P = {};
+  (viagens || []).forEach(function (x) {
+    if (x.status !== 'Finalizada' || !comGranja(x.operacao)) return;
+    var c = confDe(x); if (!c || c.cob !== 'completa') return;
+    var o = P[chaveGranja(x)] = P[chaveGranja(x)] || { ida: [], volta: [], tot: [], km: [], nome: x.integrado || '' };
+    var put = function (l, val, lim) { if (val !== null && val > 0 && val < lim) l.push([x.uid, val, x.motorista_id]); };
+    put(o.ida, x.rast_saida_origem && x.rast_chegada_granja ? minEntre(x.rast_saida_origem, x.rast_chegada_granja) : null, 600);
+    put(o.volta, x.rast_saida_granja && x.rast_chegada_destino ? minEntre(x.rast_saida_granja, x.rast_chegada_destino) : null, 600);
+    put(o.tot, x.inicio && x.fim ? minEntre(x.inicio, x.fim) : null, 1440);
+    put(o.km, Number(x.rast_km) || null, 2000);
+  });
+  return P;
+}
+/** padrão = mediana das viagens de OUTROS motoristas na mesma granja (se tiver pouca, usa as outras viagens) */
+function padraoDe(P, vg, campo) {
+  var o = P[chaveGranja(vg)]; if (!o) return null;
+  var outros = o[campo].filter(function (x) { return x[0] !== vg.uid && x[2] !== vg.motorista_id; });
+  if (outros.length < 2) outros = o[campo].filter(function (x) { return x[0] !== vg.uid; });
+  if (outros.length < 2) return null;
+  return { m: Math.round(mediana(outros.map(function (x) { return x[1]; }))), n: outros.length, outros: outros.length };
+}
+function jornadaDaViagem(jornadas, vg) {
+  return (jornadas || []).filter(function (j) { return (j.motorista_id === vg.motorista_id) && j.inicio && j.inicio <= vg.inicio && (!j.fim || j.fim >= (vg.fim || vg.inicio)); })[0] || null;
+}
+/** tudo o que a conferência encontrou numa viagem: itens (g: 0 info · 1 atenção · 2 grave) e minutos acima do padrão */
+function conferirViagem(vg, P, jornadas) {
+  var cfg = DB.config, tol = cfg.tolerancia_atraso_min || 15, c = confDe(vg), it = [], R = { itens: it, acima: 0, atraso: null, temRota: !!c, cob: c ? c.cob : '', nota: 100 };
+  var add = function (g, k, t, min) { it.push({ g: g, k: k, t: t, min: min || 0 }); };
+  var granja = comGranja(vg.operacao);
+  if (!granja) return R;
+  var prev = NUCLEO.previstoMin(vg), prevTs = prev !== null ? NUCLEO.util.deMins(prev) : '';
+  if (!vg.hora_prevista) add(1, 'semhp', 'Sem horário previsto (o da NF/GTA)');
+  if (!Number(vg.docs)) add(1, 'semfoto', 'Sem foto da NF/GTA na viagem');
+  if (!c) add(0, 'semrota', vg.status === 'Em andamento' ? 'Trajeto da Sascar ainda chegando (atualiza de 10 em 10 min)' : 'Sem trajeto da Sascar nessa viagem (antes de ligar a conferência ou sem sinal)');
+  /* atraso pela Sascar */
+  if (vg.atraso_real !== '' && vg.atraso_real !== undefined && vg.atraso_real !== null) {
+    R.atraso = Number(vg.atraso_real);
+    if (R.atraso > tol) add(R.atraso > 60 ? 2 : 1, 'atraso', 'Chegou na granja ' + hmT(R.atraso) + ' atrasado pelo rastreador (chegou ' + hora(vg.rast_chegada_granja) + ', previsto ' + esc(vg.hora_prevista) + ')', 0);
+  } else if (vg.atraso_granja !== '' && vg.atraso_granja !== undefined && vg.atraso_granja !== null && !c) {
+    var ab = Number(vg.atraso_granja); if (ab > tol && ab < 720) add(1, 'atraso', 'Chegou na granja ' + hmT(ab) + ' atrasado (pelo botão — sem rastreador)');
+  }
+  if (c) {
+    var pIda = padraoDe(P, vg, 'ida'), pVolta = padraoDe(P, vg, 'volta'), pKm = padraoDe(P, vg, 'km'), pTot = padraoDe(P, vg, 'tot');
+    var ida = vg.rast_saida_origem && vg.rast_chegada_granja ? minEntre(vg.rast_saida_origem, vg.rast_chegada_granja) : null;
+    var volta = vg.rast_saida_granja && vg.rast_chegada_destino ? minEntre(vg.rast_saida_granja, vg.rast_chegada_destino) : null;
+    R.ida = ida; R.volta = volta; R.pIda = pIda; R.pVolta = pVolta; R.pKm = pKm;
+    /* saiu tarde para o horário da GTA */
+    if (prevTs && vg.rast_saida_origem && pIda) {
+      var precisava = NUCLEO.util.deMins(prev - pIda.m), folga = minEntre(precisava, vg.rast_saida_origem);
+      if (folga > tol && (R.atraso === null || R.atraso > tol)) add(folga > 45 ? 2 : 1, 'saiu', 'Saiu da JBS/garagem às ' + hora(vg.rast_saida_origem) + ': pra chegar às ' + esc(vg.hora_prevista) + ' precisava sair até ' + hora(precisava) + ' (ida normal dessa granja: ' + hmT(pIda.m) + ')', 0);
+    }
+    var excesso = function (val, p, nome, k) {
+      if (val === null || !p) return 0;
+      var x = val - p.m; if (x < Math.max(20, p.m * 0.25)) return 0;
+      add(x > 45 ? 2 : 1, k, nome + ' levou ' + hmT(val) + ' — os outros motoristas levam ' + hmT(p.m) + ' nessa granja (+' + hmT(x) + ')', x);
+      return x;
+    };
+    R.acima += excesso(ida, pIda, 'Ida até a granja', 'ida');
+    R.acima += excesso(volta, pVolta, 'Volta para a JBS', 'volta');
+    var km = Number(vg.rast_km);
+    if (km && pKm && km - pKm.m > Math.max(10, pKm.m * 0.15)) add(km - pKm.m > 30 ? 2 : 1, 'desvio', 'Rodou ' + fmt(km) + ' km pelo GPS — o normal dessa granja é ' + fmt(pKm.m) + ' km (+' + fmt(km - pKm.m) + ' km): saiu da rota?');
+    (c.flags || []).forEach(function (f) { add(f.g, f.k, f.t, 0); });
+    /* lento justo quando ainda dava pra mais uma viagem na jornada */
+    var j = jornadaDaViagem(jornadas, vg);
+    if (j && R.acima >= 30 && pTot && vg.fim) {
+      var usado = minEntre(j.inicio, vg.fim), limite = (cfg.jornada_max_h || 10) * 60;
+      if (limite - (usado - R.acima) >= pTot.m && limite - usado < pTot.m) { R.davaMais = true; add(2, 'davamais', 'Ficou ' + hmT(R.acima) + ' acima do normal e com isso não sobrou jornada pra mais uma viagem (sem esse tempo, sobravam ' + hmT(limite - (usado - R.acima)) + ', e uma viagem dessa granja leva ' + hmT(pTot.m) + ')'); }
+    }
+  }
+  /* alertas gravados pelo servidor nas etapas */
+  lista2(vg.alertas).forEach(function (a) {
+    if (/^Etapas juntas/.test(a)) add(2, 'juntas', a);
+    else if (/ marcada a .* km /.test(a)) add(2, 'longe', a);
+    else if (/^Justificou/.test(a)) add(1, 'just', a);
+    else if (/^Motorista mudou o horário/.test(a)) add(2, 'mudouhp', a);
+    else if (/^Chegada na granja marcada/.test(a)) add(1, 'fora', a);
+  });
+  if (vg.hora_prevista && !vg.hp_conferida && Number(vg.docs)) add(0, 'hpconf', 'Horário previsto ainda não conferido com a foto da NF/GTA');
+  var gr = it.filter(function (x) { return x.g === 2; }).length, at = it.filter(function (x) { return x.g === 1; }).length;
+  R.nota = Math.max(0, 100 - gr * 15 - at * 5);
+  R.graves = gr; R.atencao = at;
+  return R;
+}
+function lista2(s) { return String(s || '').split(';').map(function (x) { return x.trim(); }).filter(Boolean); }
+function corG(g) { return g === 2 ? '#B42318' : g === 1 ? '#8A4B00' : 'var(--tinta-2)'; }
+function itemConfHtml(x) { return '<div class="alerta ' + (x.g === 2 ? 'grave' : x.g === 1 ? '' : 'info') + '">' + ic(x.g ? 'alerta' : 'relogio') + '<div><b>' + x.t + '</b></div></div>'; }
+
+/* ------------------------------------------------------------ bloco na tela da viagem (gestão) */
+function blocoConferenciaViagem(vg) {
+  demoPreencherConf();
+  var v = V(), P = padroesGranjas(v.viagens), R = conferirViagem(vg, P, v.jornadas), c = confDe(vg);
+  if (!comGranja(vg.operacao)) return '';
+  var cor = R.nota >= 85 ? 'var(--verde)' : R.nota >= 60 ? 'var(--ambar)' : 'var(--vermelho)';
+  var h = '<div class="secao"><h2>Conferência pelo rastreador</h2>' + (c ? '<span class="fraco">' + (c.cob === 'completa' ? 'trajeto completo' : 'trajeto parcial') + (c.em ? ' · ' + hora(c.em) : '') + '</span>' : '') + '</div>';
+  h += '<div class="cartao conf-topo" style="border-top:5px solid ' + cor + '"><div class="conf-nota" style="color:' + cor + '"><b>' + R.nota + '</b><small>nota da viagem</small></div><div class="conf-res">' +
+    (R.graves ? '<span class="etiq grave">' + R.graves + ' grave' + (R.graves > 1 ? 's' : '') + '</span>' : '') + (R.atencao ? '<span class="etiq aviso">' + R.atencao + ' atenção</span>' : '') + (!R.graves && !R.atencao ? '<span class="etiq ok">' + ic('ok') + 'Nada fora do normal</span>' : '') +
+    (R.acima ? '<span class="etiq grave">+' + hmT(R.acima) + ' acima do padrão</span>' : '') + (R.davaMais ? '<span class="etiq grave">dava pra mais 1 viagem</span>' : '') + '</div></div>';
+  /* botão × Sascar */
+  if (c) {
+    var linhas = [['inicio', 'rast_saida_origem', 'Saída da JBS/garagem'], ['chegada_granja', 'rast_chegada_granja', 'Chegada na granja'], ['saida_granja', 'rast_saida_granja', 'Saída da granja'], ['chegada_destino', 'rast_chegada_destino', 'Chegada na JBS']];
+    h += '<div class="cartao rolagem" style="margin:10px 0 0"><table class="tabela conf-tab"><thead><tr><th>Etapa</th><th class="n">Botão (app)</th><th class="n">Rastreador</th><th class="n">Diferença</th></tr></thead><tbody>' +
+      linhas.map(function (l) {
+        var b = vg[l[0]], r = vg[l[1]], d = b && r ? minEntre(r, b) : null, ruim = d !== null && (d > 20 || d < -15);
+        return '<tr><td>' + l[2] + '</td><td class="n">' + (b ? hora(b) + (dataBR(b) !== dataBR(vg.inicio) ? '<small> ' + dataBR(b) + '</small>' : '') : '—') + '</td><td class="n"><b>' + (r ? hora(r) + (dataBR(r) !== dataBR(vg.inicio) ? '<small> ' + dataBR(r) + '</small>' : '') : '—') + '</b></td><td class="n"' + (ruim ? ' style="color:#B42318;font-weight:800"' : '') + '>' + (d === null ? '—' : (d > 0 ? '+' : '') + hmT(d)) + '</td></tr>';
+      }).join('') + '</tbody></table></div><p class="fraco" style="margin:6px 4px 0">Diferença = botão − rastreador · <b>+</b> apertou depois do horário real · <b>−</b> apertou antes</p>' +
+      '<div class="cartao" style="margin-top:10px"><div class="conf-mini" style="margin-top:0"><span>Previsto (NF/GTA) <b>' + esc(vg.hora_prevista || '—') + '</b></span><span>Atraso real <b' + (R.atraso > (DB.config.tolerancia_atraso_min || 15) ? ' style="color:#B42318"' : '') + '>' + (R.atraso === null ? '—' : R.atraso <= 0 ? 'chegou ' + hmT(-R.atraso) + ' antes' : hmT(R.atraso)) + '</b></span>' +
+      '<span>Ida <b>' + hmT(R.ida) + '</b>' + (R.pIda ? '<small> normal ' + hmT(R.pIda.m) + '</small>' : '') + '</span><span>Volta <b>' + hmT(R.volta) + '</b>' + (R.pVolta ? '<small> normal ' + hmT(R.pVolta.m) + '</small>' : '') + '</span>' +
+      '<span>KM GPS <b>' + (vg.rast_km ? fmt(vg.rast_km) : '—') + '</b>' + (R.pKm ? '<small> normal ' + fmt(R.pKm.m) + '</small>' : '') + '</span><span>Paradas fora <b>' + (Number(vg.paradas_qtd) ? vg.paradas_qtd + ' · ' + hmT(Number(vg.paradas_min)) : 'nenhuma') + '</b></span></div></div>';
+  }
+  /* horário previsto x foto */
+  h += blocoHoraPrevista(vg);
+  if (R.itens.length) h += '<div class="lista" style="margin-top:10px">' + R.itens.slice().sort(function (a, b) { return b.g - a.g; }).map(itemConfHtml).join('') + '</div>';
+  h += '<div class="cartao conf-mapa-card" style="margin-top:10px;padding:0;overflow:hidden"><div id="conf-mapa" class="conf-mapa"><div class="mapa-carregando">' + (c || vg.status === 'Em andamento' ? 'Carregando o trajeto…' : 'Sem trajeto gravado') + '</div></div></div>' +
+    '<div id="conf-linha"></div>' +
+    '<div class="linha-btns" style="margin-top:10px"><button class="btn branco" onclick="imprimirConferencia(\'' + vg.uid + '\')">' + ic('impressora') + 'Relatório da viagem (PDF)</button>' + (vg.motorista_id ? '<a class="btn branco" href="#conferencia/' + encodeURIComponent(vg.motorista_id) + '">' + ic('pessoa') + 'Ficha do motorista</a>' : '') + '</div>';
+  return h;
+}
+function blocoHoraPrevista(vg) {
+  var docs = (V().documentos || []).filter(function (d) { return d.viagem_uid === vg.uid; });
+  var foto = docs.filter(function (d) { return /gta|nota|nf/i.test(d.tipo || ''); })[0] || docs[0];
+  var mi = foto ? miniatura(foto.arquivo) : '';
+  return '<div class="cartao conf-hp" style="margin-top:10px">' + (foto ? '<button class="conf-hp-foto" onclick="verFoto(\'' + esc(foto.arquivo) + '\')">' + (mi ? '<img alt="" loading="lazy" src="' + esc(mi) + '">' : ic('doc')) + '</button>' : '<div class="conf-hp-foto vazio-f">' + ic('camera') + '<small>sem foto</small></div>') +
+    '<div class="conf-hp-txt"><small>Horário previsto do carregamento</small><b>' + esc(vg.hora_prevista || '—') + '</b>' +
+    (vg.hp_conferida ? '<span class="etiq ok">' + ic('ok') + esc(vg.hp_conferida) + '</span>' : foto ? '<span class="etiq aviso">confira com a foto</span>' : '<span class="etiq grave">sem foto pra conferir</span>') +
+    (!vg.hp_conferida ? '<div class="linha-btns" style="margin-top:8px">' + (foto && vg.hora_prevista ? '<button class="mini ok" onclick="conferirHp(\'' + vg.uid + '\',true)">' + ic('ok') + 'Confere</button>' : '') + '<button class="mini" onclick="conferirHp(\'' + vg.uid + '\',false)">' + ic('lapis') + 'Corrigir</button></div>' : '') + '</div></div>';
+}
+function conferirHp(uid, ok) {
+  var vg = acharV(V(), uid); if (!vg) return;
+  var quem = primeiro(V().eu.nome) + ' em ' + dataBR(hojeISO()) + ' ' + agoraTs().slice(11, 16);
+  if (ok) return registrar('viagem_editar', { viagem_uid: uid, campos: { hp_conferida: 'Conferido por ' + quem } }, 'Horário previsto conferido.');
+  abrirFolha(cabFolha('Corrigir horário previsto', 'Digite o horário que está na NF/GTA') +
+    '<label class="campo"><span>Horário previsto na granja</span><input class="inp grande" type="time" id="hp" value="' + esc(vg.hora_prevista || '') + '"></label>' +
+    '<div class="botoes-folha"><button class="btn pri gigante cheio" id="ok">' + ic('ok') + 'Salvar</button></div>', function (f) {
+      f.querySelector('#ok').onclick = function () { var hp = f.querySelector('#hp').value; if (!hp) return toast('Digite o horário.', true); fecharFolha(); registrar('viagem_editar', { viagem_uid: uid, campos: { hora_prevista: hp, hp_conferida: 'Corrigido por ' + quem } }, 'Horário corrigido.'); };
+    });
+}
+/** busca o trajeto e desenha o mapa + a linha do tempo (igual LOGLIVE) */
+function carregarRotaViagem(uid) {
+  var vg = acharV(V(), uid); if (!vg || !document.getElementById('conf-mapa')) return;
+  var pega = ROTA_CACHE[uid] && Date.now() - ROTA_CACHE[uid].em < 120000 ? Promise.resolve(ROTA_CACHE[uid].d) : chamar('rota', { uid: uid }).then(function (d) { ROTA_CACHE[uid] = { d: d, em: Date.now() }; return d; });
+  Promise.all([pega, carregarLeaflet()]).then(function (res) {
+    var d = res[0], el = document.getElementById('conf-mapa'); if (!el) return;
+    var pts = NUCLEO.rotaDecodificar(d && d.pontos);
+    if (pts.length < 2) { el.innerHTML = '<div class="mapa-carregando">' + (vg.status === 'Em andamento' ? 'O trajeto aparece aqui em até 10 min (a planilha busca na Sascar de 10 em 10 min).' : 'Essa viagem não tem trajeto gravado.') + (d && d.status && d.status.erro ? '<br><small style="color:#B42318">' + esc(d.status.erro) + '</small>' : '') + '</div>'; return; }
+    var it = integradoDe(vg.integrado_id), cfg = DB.config;
+    var R = NUCLEO.analisarRota(pts, { v: vg, granja: coordIntegrado(it), jbs: coordDestino(), garagem: GARAGEM_PASSOS, raioG: (cfg.rota_raio_granja_m || 700) / 1000, paradaMin: cfg.rota_parada_min || 10, velAlerta: cfg.vel_alerta || 80, locais: d.locais, segs: true });
+    desenharMapaRota(el, pts, R, vg);
+    var lt = document.getElementById('conf-linha'); if (lt) lt.innerHTML = linhaTempoRotaHtml(R, vg);
+  }, function (e) { var el = document.getElementById('conf-mapa'); if (el) el.innerHTML = '<div class="mapa-carregando">Não consegui buscar o trajeto agora (' + esc((e && e.message) || 'sem conexão') + ').</div>'; });
+}
+var CONF_MAPA = null;
+function desenharMapaRota(el, pts, R, vg) {
+  el.innerHTML = '';
+  if (CONF_MAPA) { try { CONF_MAPA.remove(); } catch (e) {} CONF_MAPA = null; }
+  var m = L.map(el, { zoomControl: false, attributionControl: true });
+  CONF_MAPA = m; m.attributionControl.setPrefix(false);
+  L.control.zoom({ position: 'bottomright' }).addTo(m);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Mapa © Esri' }).addTo(m);
+  var cor = function (vel) { return vel <= 4 ? '#8593A6' : vel > (DB.config.vel_alerta || 80) ? '#E5484D' : vel > 60 ? '#1665C1' : '#0FA36B'; };
+  for (var i = 0; i + 1 < pts.length; i++) L.polyline([[pts[i].la, pts[i].lo], [pts[i + 1].la, pts[i + 1].lo]], { color: cor(pts[i].v), weight: 5, opacity: .9 }).bindTooltip(pts[i].t.slice(11, 16) + ' · ' + pts[i].v + ' km/h', { sticky: true }).addTo(m);
+  var circ = function (ll, raio, cl, nome) { if (!ll) return; L.circle(ll, { radius: raio, color: cl, weight: 2, fillOpacity: .08, dashArray: '4 6' }).bindTooltip(nome).addTo(m); };
+  circ(R.granja || coordIntegrado(integradoDe(vg.integrado_id)), (DB.config.rota_raio_granja_m || 700), '#E89B00', 'Granja ' + (vg.integrado || ''));
+  circ(coordDestino(), 800, '#1665C1', 'JBS Passos'); circ(GARAGEM_PASSOS, 350, '#0A2140', 'Garagem');
+  var pin = function (ll, html, cls, tt) { L.marker(ll, { icon: L.divIcon({ className: 'vk-wrap', iconSize: [26, 26], iconAnchor: [13, 13], html: '<div class="conf-pin ' + cls + '">' + html + '</div>' }) }).bindTooltip(tt, { direction: 'top' }).addTo(m); };
+  pin([pts[0].la, pts[0].lo], 'A', 'ini', 'Começo do trajeto ' + pts[0].t.slice(11, 16));
+  pin([pts[pts.length - 1].la, pts[pts.length - 1].lo], 'B', 'fim', 'Fim do trajeto ' + pts[pts.length - 1].t.slice(11, 16));
+  (R.segs || []).filter(function (s) { return s.tipo === 'PAR' && s.m >= 3; }).forEach(function (s) {
+    var fora = !s.zona && s.m >= (DB.config.rota_parada_min || 10);
+    pin([s.la, s.lo], fora ? '!' : 'P', fora ? 'fora' : 'par', '<b>' + esc(s.cls) + '</b> · ' + hmT(s.m) + '<br>' + s.i.slice(11, 16) + ' → ' + s.f.slice(11, 16) + (s.loc ? '<br>' + esc(s.loc) : ''));
+  });
+  m.fitBounds(pts.map(function (p) { return [p.la, p.lo]; }), { padding: [24, 24] });
+  setTimeout(function () { m.invalidateSize(); }, 60);
+}
+function linhaTempoRotaHtml(R, vg) {
+  var segs = R.segs || []; if (!segs.length) return '';
+  return '<div class="secao"><h2>Linha do tempo do rastreador</h2><span class="fraco">' + segs.length + ' trechos · ' + fmt(R.km) + ' km</span></div><div class="cartao rolagem" style="margin:0"><table class="tabela conf-tab"><thead><tr><th>Tipo</th><th>Classe</th><th class="n">Início</th><th class="n">Fim</th><th class="n">Duração</th><th class="n">KM</th><th>Local</th></tr></thead><tbody>' +
+    segs.map(function (s) {
+      var fora = s.tipo === 'PAR' && !s.zona && s.m >= (DB.config.rota_parada_min || 10);
+      return '<tr' + (fora ? ' class="conf-fora"' : '') + '><td><span class="conf-tipo ' + (s.tipo === 'MOV' ? 'mov' : 'par') + '">' + s.tipo + '</span></td><td>' + esc(s.tipo === 'MOV' ? (s.vmax ? 'até ' + s.vmax + ' km/h' : '') : s.cls) + '</td><td class="n">' + s.i.slice(11, 16) + (s.i.slice(0, 10) !== String(vg.inicio || '').slice(0, 10) ? '<small> ' + dataBR(s.i) + '</small>' : '') + '</td><td class="n">' + s.f.slice(11, 16) + '</td><td class="n">' + hmT(s.m) + '</td><td class="n">' + (s.tipo === 'MOV' ? String(s.km).replace('.', ',') : '—') + '</td><td>' + esc(s.loc || (s.zona === 'granja' ? vg.integrado : s.zona === 'jbs' ? 'JBS Passos' : s.zona === 'garagem' ? 'Garagem Andrioni' : '')) + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+}
+
+/* ------------------------------------------------------------ relatório da viagem (PDF) */
+function imprimirConferencia(uid) {
+  var v = V(), vg = acharV(v, uid); if (!vg) return;
+  var R = conferirViagem(vg, padroesGranjas(v.viagens), v.jornadas), mapa = document.getElementById('conf-mapa'), linha = document.getElementById('conf-linha');
+  var tab = document.querySelector('.conf-tab');
+  var html = '<!doctype html><html><head><meta charset="utf-8"><title>Conferência ' + esc(vg.numero) + '</title><style>body{font-family:Arial,sans-serif;color:#0E1B2E;margin:24px;font-size:13px}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:18px 0 6px;border-bottom:2px solid #0A2140;padding-bottom:3px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #C9D3E0;padding:5px 6px;text-align:left;font-size:12px}th{background:#EDF2F9}.n{text-align:right}.g2{color:#B42318;font-weight:700}.g1{color:#8A4B00;font-weight:700}.topo{display:flex;justify-content:space-between;align-items:flex-start}.nota{font-size:34px;font-weight:800}.ass{margin-top:46px;display:flex;gap:40px}.ass div{flex:1;border-top:1px solid #000;padding-top:4px;text-align:center}small{color:#4A5A70}tr.conf-fora td{background:#FDECEC}</style></head><body>' +
+    '<div class="topo"><div><h1>Conferência de viagem — ' + esc(vg.numero) + '</h1><div>Andrioni Transportes · Rota Viva Frango Passos</div><div><b>' + esc(vg.motorista || '') + '</b>' + (vg.motorista2 ? ' + ' + esc(vg.motorista2) : '') + ' · ' + esc(vg.placa) + ' · ' + esc(dataBRc(vg.data)) + '</div><div>Granja: <b>' + esc(vg.integrado || '—') + '</b> ' + esc(vg.cidade || '') + ' · NF ' + esc(vg.nf || '—') + '</div></div><div class="nota">' + R.nota + '<small style="display:block;font-size:11px;font-weight:400">nota da viagem</small></div></div>' +
+    '<h2>Botão do app × rastreador Sascar</h2>' + (tab ? tab.outerHTML : '<p>Sem trajeto do rastreador.</p>') +
+    '<p>Horário previsto (NF/GTA): <b>' + esc(vg.hora_prevista || '—') + '</b>' + (vg.hp_conferida ? ' (' + esc(vg.hp_conferida) + ')' : ' — não conferido') + ' · Atraso real na granja: <b>' + (R.atraso === null ? '—' : hmT(R.atraso)) + '</b> · KM GPS: <b>' + (vg.rast_km ? fmt(vg.rast_km) : '—') + '</b> · KM painel: <b>' + (vg.km_rodado !== '' ? fmt(vg.km_rodado) : '—') + '</b></p>' +
+    '<h2>O que a conferência encontrou</h2>' + (R.itens.length ? '<ul>' + R.itens.slice().sort(function (a, b) { return b.g - a.g; }).map(function (x) { return '<li class="g' + x.g + '">' + x.t + '</li>'; }).join('') + '</ul>' : '<p>Nada fora do normal.</p>') +
+    (linha && linha.innerHTML ? linha.innerHTML.replace(/<div class="secao">/, '<div>').replace(/<h2>/, '<h2>') : '') +
+    '<p><small>Gerado em ' + esc(dataBRc(hojeISO())) + ' ' + agoraTs().slice(11, 16) + ' por ' + esc(V().eu.nome) + '. Horários reais calculados pelo trajeto do rastreador Sascar (cerca de ' + (DB.config.rota_raio_granja_m || 700) + ' m na granja e 800 m na JBS). O motorista pode apresentar justificativa (ocorrências registradas aparecem acima).</small></p>' +
+    '<div class="ass"><div>Motorista</div><div>Analista / Coordenação</div></div>' +
+    '<script>setTimeout(function(){window.print()},400)<\/script></body></html>';
+  var w = window.open('', '_blank'); if (!w) return toast('Libere as janelas (pop-up) para gerar o PDF.', true);
+  w.document.open(); w.document.write(html); w.document.close();
+}
+
+/* ------------------------------------------------------------ relatório por motorista (conferência) */
+function periodoConf() {
+  var h = hojeISO(), d = dataDe(h);
+  if (CONF.per === 'mes') return { de: h.slice(0, 8) + '01', ate: h, nome: MESES[d.getMonth()] + ' (até hoje)' };
+  if (CONF.per === 'ant') { var a = new Date(d.getFullYear(), d.getMonth() - 1, 1), b = new Date(d.getFullYear(), d.getMonth(), 0); return { de: isoDe(a), ate: isoDe(b), nome: MESES[a.getMonth()] + ' de ' + a.getFullYear() }; }
+  if (CONF.per === '7') return { de: somaDias(h, -6), ate: h, nome: 'últimos 7 dias' };
+  return { de: somaDias(h, -29), ate: h, nome: 'últimos 30 dias' };
+}
+function calcularConf(d) {
+  var P = padroesGranjas(d.viagens.concat((V().viagens || []).filter(function (x) { return !d.viagens.some(function (y) { return y.uid === x.uid; }); })));
+  var porMot = {};
+  d.viagens.filter(function (x) { return x.status === 'Finalizada' && comGranja(x.operacao); }).forEach(function (vg) {
+    var id = vg.motorista_id || ('n:' + chave(vg.motorista));
+    var o = porMot[id] = porMot[id] || { id: id, nome: vg.motorista || '—', vgs: [], notas: [], atrasos: 0, atrasoMin: 0, acima: 0, parMin: 0, parQtd: 0, juntas: 0, btn: 0, desvio: 0, davaMais: 0, semFoto: 0, comRota: 0, graves: 0 };
+    var R = conferirViagem(vg, P, d.jornadas);
+    o.vgs.push({ vg: vg, R: R }); o.notas.push(R.nota);
+    var tol = DB.config.tolerancia_atraso_min || 15;
+    if (R.atraso !== null && R.atraso > tol) { o.atrasos++; o.atrasoMin += R.atraso; }
+    o.acima += R.acima || 0; o.parMin += Number(vg.paradas_min) || 0; o.parQtd += Number(vg.paradas_qtd) || 0;
+    R.itens.forEach(function (x) { if (x.k === 'juntas' || x.k === 'longe') o.juntas++; if (x.k === 'btn') o.btn++; if (x.k === 'desvio') o.desvio++; if (x.k === 'semfoto') o.semFoto++; });
+    if (R.davaMais) o.davaMais++; if (R.temRota) o.comRota++; o.graves += R.graves;
+  });
+  var l = Object.keys(porMot).map(function (k) { var o = porMot[k]; o.nota = Math.round(o.notas.reduce(function (s, n) { return s + n; }, 0) / o.notas.length); var p = pessoaDe(o.id); if (p) o.nome = p.nome; return o; });
+  l.sort(function (a, b) { return CONF.ordem === 'acima' ? b.acima - a.acima : CONF.ordem === 'atraso' ? b.atrasos - a.atrasos : a.nota - b.nota; });
+  return { lista: l, P: P };
+}
+function telaConferencia(id) {
+  var p = periodoConf();
+  var h = '<button class="voltar" onclick="ir(\'' + (id ? 'conferencia' : 'mais') + '\')">' + ic('esq') + (id ? 'Todos os motoristas' : 'Mais') + '</button><div class="secao" style="margin-top:0"><h2>' + (id ? 'Ficha do motorista' : 'Conferência das viagens') + '</h2><span class="fraco">' + esc(p.nome) + '</span></div>' +
+    '<div class="chips">' + [['7', '7 dias'], ['30', '30 dias'], ['mes', 'Este mês'], ['ant', 'Mês passado']].map(function (x) { return '<button class="chip' + (CONF.per === x[0] ? ' on' : '') + '" data-cper="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+    '<div id="conf-rel"><div class="vazio"><span class="roda"></span>Calculando…</div></div>';
+  demoPreencherConf();
+  POS_DESENHO = function () {
+    document.querySelectorAll('[data-cper]').forEach(function (b) { b.onclick = function () { CONF.per = b.dataset.cper; desenhar(); }; });
+    dadosPeriodo(p).then(function (d) {
+      var el = document.getElementById('conf-rel'); if (!el) return;
+      var C = calcularConf(d); CONF_ATUAL = { C: C, p: p };
+      el.innerHTML = id ? htmlConfMotorista(C, decodeURIComponent(id), p) : htmlConfLista(C, p);
+      document.querySelectorAll('[data-cord]').forEach(function (b) { b.onclick = function () { CONF.ordem = b.dataset.cord; el.innerHTML = htmlConfLista(calcularConf(d), p); POS_DESENHO_CONF(); }; });
+      POS_DESENHO_CONF();
+    }, function (e) { var el = document.getElementById('conf-rel'); if (el) el.innerHTML = '<div class="vazio"><b>Não consegui carregar</b>' + esc(e.message) + '</div>'; });
+  };
+  return h;
+}
+var CONF_ATUAL = null;
+function POS_DESENHO_CONF() { document.querySelectorAll('[data-cord]').forEach(function (b) { b.onclick = function () { CONF.ordem = b.dataset.cord; var el = document.getElementById('conf-rel'); if (el && CONF_ATUAL) { CONF_ATUAL.C.lista.sort(function (a, b2) { return CONF.ordem === 'acima' ? b2.acima - a.acima : CONF.ordem === 'atraso' ? b2.atrasos - a.atrasos : a.nota - b2.nota; }); el.innerHTML = htmlConfLista(CONF_ATUAL.C, CONF_ATUAL.p); POS_DESENHO_CONF(); } }; }); }
+function corNota(n) { return n >= 85 ? 'var(--verde)' : n >= 60 ? 'var(--ambar)' : 'var(--vermelho)'; }
+function htmlConfLista(C, p) {
+  var l = C.lista;
+  if (!l.length) return '<div class="vazio"><b>Sem viagens de frango encerradas nesse período</b>Troque o período.</div>';
+  var tv = l.reduce(function (s, o) { return s + o.vgs.length; }, 0), tr = l.reduce(function (s, o) { return s + o.comRota; }, 0);
+  var h = '<div class="kpis"><div class="kpi destaque"><b>' + tv + '</b><small>viagens conferidas</small></div><div class="kpi"><b>' + tr + '</b><small>com trajeto Sascar</small></div><div class="kpi vermelho"><b>' + l.reduce(function (s, o) { return s + o.atrasos; }, 0) + '</b><small>chegadas atrasadas</small></div><div class="kpi vermelho"><b>' + hmT(l.reduce(function (s, o) { return s + o.acima; }, 0)) + '</b><small>acima do padrão</small></div></div>' +
+    '<div class="linha-btns" style="margin:12px 0"><span class="fraco">Ordenar:</span>' + [['nota', 'Pior nota'], ['acima', 'Mais tempo acima'], ['atraso', 'Mais atrasos']].map(function (x) { return '<button class="chip' + (CONF.ordem === x[0] ? ' on' : '') + '" data-cord="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '<button class="btn peq branco" onclick="confBaixar()">' + ic('baixar') + 'Excel</button></div>' +
+    '<div class="cartao rolagem" style="margin:0"><table class="tabela conf-tab"><thead><tr><th>Motorista</th><th class="n">Nota</th><th class="n">Viagens</th><th class="n">Atrasos</th><th class="n">Acima do padrão</th><th class="n">Paradas fora</th><th class="n">Botões que não conferem</th><th class="n">Etapas juntas / longe</th><th class="n">Dava + 1 viagem</th></tr></thead><tbody>' +
+    l.map(function (o) {
+      return '<tr class="conf-lin" onclick="ir(\'conferencia/' + encodeURIComponent(o.id) + '\')"><td><b>' + esc(o.nome) + '</b></td><td class="n"><b style="color:' + corNota(o.nota) + '">' + o.nota + '</b></td><td class="n">' + o.vgs.length + '</td><td class="n">' + (o.atrasos ? o.atrasos + '<small> (' + hmT(Math.round(o.atrasoMin / o.atrasos)) + ')</small>' : '0') + '</td><td class="n"' + (o.acima >= 60 ? ' style="color:#B42318;font-weight:800"' : '') + '>' + hmT(o.acima) + '</td><td class="n">' + (o.parQtd ? o.parQtd + '<small> (' + hmT(o.parMin) + ')</small>' : '0') + '</td><td class="n">' + o.btn + '</td><td class="n">' + o.juntas + '</td><td class="n"' + (o.davaMais ? ' style="color:#B42318;font-weight:800"' : '') + '>' + o.davaMais + '</td></tr>';
+    }).join('') + '</tbody></table></div>' +
+    htmlGranjasPadrao(C.P) +
+    '<details class="cartao" style="margin-top:14px"><summary style="font-weight:700;cursor:pointer">Como funciona a conferência</summary><div class="mudo" style="font-size:14px;margin-top:8px;line-height:1.5">' +
+    '<b>Rastreador</b> — a planilha guarda o trajeto de cada viagem pela Sascar (de 10 em 10 min). Pelo trajeto o app sabe a hora REAL que o caminhão saiu da JBS/garagem, entrou e saiu da granja (raio de ' + (DB.config.rota_raio_granja_m || 700) + ' m) e chegou na JBS — não depende do botão.<br>' +
+    '<b>Atraso real</b> — chegada na granja pelo rastreador × horário previsto da NF/GTA.<br>' +
+    '<b>Padrão da granja</b> — tempo que os OUTROS motoristas levam na mesma granja (mediana). Ida ou volta 20 min (e 25%) acima disso conta como "acima do padrão".<br>' +
+    '<b>Paradas fora</b> — caminhão parado mais de ' + (DB.config.rota_parada_min || 10) + ' min fora da granja, JBS e garagem.<br>' +
+    '<b>Dava + 1 viagem</b> — ficou acima do padrão e, por causa disso, a jornada não deu pra mais uma viagem (sem o tempo a mais, dava).<br>' +
+    '<b>Nota</b> — começa em 100 por viagem: −15 por item grave, −5 por item de atenção. A nota do motorista é a média.</div></details>';
+  return h;
+}
+function htmlGranjasPadrao(P) {
+  var l = Object.keys(P).map(function (k) { var o = P[k]; return { nome: o.nome, n: o.tot.length, ida: mediana(o.ida.map(function (x) { return x[1]; })), volta: mediana(o.volta.map(function (x) { return x[1]; })), km: mediana(o.km.map(function (x) { return x[1]; })), tot: mediana(o.tot.map(function (x) { return x[1]; })) }; }).filter(function (o) { return o.n >= 2; }).sort(function (a, b) { return b.n - a.n; });
+  var integ = (V().integrados || []).filter(ativo), sem = integ.filter(function (i) { return !coordIntegrado(i); }).length, sasc = integ.filter(function (i) { return /Sascar|Histórico/.test(i.gps_origem || ''); }).length;
+  var h = '<div class="secao"><h2>Padrão de cada granja</h2><span class="fraco">pelo rastreador · base de comparação</span></div>';
+  h += '<div class="alerta info" style="margin-bottom:10px">' + ic('pin') + '<div><b>' + (integ.length - sem) + ' de ' + integ.length + ' granjas com local</b><span>' + sasc + ' aprendidas sozinhas pelo rastreador/histórico. As que faltam são completadas na próxima viagem pra elas.</span></div></div>';
+  if (!l.length) return h + '<div class="vazio" style="padding:14px">O padrão aparece quando cada granja tiver pelo menos 2 viagens com trajeto.</div>';
+  return h + '<div class="cartao rolagem" style="margin:0"><table class="tabela"><thead><tr><th>Granja</th><th class="n">Viag.</th><th class="n">Ida</th><th class="n">Volta</th><th class="n">Viagem toda</th><th class="n">KM</th></tr></thead><tbody>' +
+    l.slice(0, 40).map(function (o) { return '<tr><td><b>' + esc(o.nome) + '</b></td><td class="n">' + o.n + '</td><td class="n">' + hmT(o.ida) + '</td><td class="n">' + hmT(o.volta) + '</td><td class="n">' + hmT(o.tot) + '</td><td class="n">' + (o.km ? fmt(o.km) : '—') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+}
+function htmlConfMotorista(C, id, p) {
+  var o = C.lista.filter(function (x) { return x.id === id; })[0];
+  if (!o) return '<div class="vazio"><b>Sem viagens de frango desse motorista no período</b>Troque o período.</div>';
+  var h = '<div class="cartao rm-cab" style="border-top:5px solid ' + corNota(o.nota) + '"><div class="rm-topo"><span class="rm-av grande">' + esc(iniciais(o.nome)) + '</span><span class="rm-nome"><b>' + esc(o.nome) + '</b><small>' + o.vgs.length + ' viagens · ' + o.comRota + ' com trajeto</small></span><span class="rm-nota" style="color:' + corNota(o.nota) + '">' + o.nota + '</span></div></div>' +
+    '<div class="kpis"><div class="kpi' + (o.atrasos ? ' vermelho' : '') + '"><b>' + o.atrasos + '</b><small>chegadas atrasadas</small></div><div class="kpi' + (o.acima >= 60 ? ' vermelho' : '') + '"><b>' + hmT(o.acima) + '</b><small>acima do padrão</small></div><div class="kpi"><b>' + o.parQtd + '</b><small>paradas fora (' + hmT(o.parMin) + ')</small></div><div class="kpi' + (o.davaMais ? ' vermelho' : '') + '"><b>' + o.davaMais + '</b><small>dava + 1 viagem</small></div></div>' +
+    '<div class="linha-btns" style="margin:12px 0"><button class="btn branco" onclick="imprimirFichaMotorista(\'' + kq(o.id) + '\')">' + ic('impressora') + 'Ficha em PDF</button></div>';
+  h += '<div class="secao"><h2>Viagens</h2><span class="fraco">pior primeiro</span></div><div class="lista">';
+  o.vgs.slice().sort(function (a, b) { return a.R.nota - b.R.nota; }).forEach(function (x) {
+    var vg = x.vg, R = x.R, top = R.itens.filter(function (i) { return i.g; }).sort(function (a, b) { return b.g - a.g; }).slice(0, 3);
+    h += '<a class="cartao conf-vg" href="#viagem/' + esc(vg.uid) + '" style="border-left:5px solid ' + corNota(R.nota) + '"><div class="conf-vg-l1"><b>' + esc(vg.numero) + ' · ' + esc(vg.integrado || '') + '</b><span style="color:' + corNota(R.nota) + ';font-weight:800">' + R.nota + '</span></div>' +
+      '<small>' + esc(dataBR(vg.data)) + ' · ' + esc(vg.placa) + ' · previsto ' + esc(vg.hora_prevista || '—') + (vg.rast_chegada_granja ? ' · chegou ' + hora(vg.rast_chegada_granja) : '') + (R.acima ? ' · +' + hmT(R.acima) + ' acima' : '') + '</small>' +
+      (top.length ? '<ul>' + top.map(function (i) { return '<li style="color:' + corG(i.g) + '">' + i.t + '</li>'; }).join('') + '</ul>' : '<ul><li style="color:var(--verde)">Nada fora do normal</li></ul>') + '</a>';
+  });
+  return h + '</div>';
+}
+function imprimirFichaMotorista(id) {
+  if (!CONF_ATUAL) return;
+  var o = CONF_ATUAL.C.lista.filter(function (x) { return x.id === id; })[0]; if (!o) return;
+  var html = '<!doctype html><html><head><meta charset="utf-8"><title>Ficha ' + esc(o.nome) + '</title><style>body{font-family:Arial,sans-serif;color:#0E1B2E;margin:24px;font-size:12.5px}h1{font-size:20px;margin:0}h2{font-size:15px;margin:18px 0 6px;border-bottom:2px solid #0A2140;padding-bottom:3px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #C9D3E0;padding:4px 6px;text-align:left;vertical-align:top}th{background:#EDF2F9}.n{text-align:right}.g2{color:#B42318}.g1{color:#8A4B00}ul{margin:0;padding-left:16px}.ass{margin-top:46px;display:flex;gap:40px}.ass div{flex:1;border-top:1px solid #000;padding-top:4px;text-align:center}</style></head><body>' +
+    '<h1>Ficha de conferência — ' + esc(o.nome) + '</h1><div>Andrioni Transportes · Rota Viva Frango Passos · ' + esc(CONF_ATUAL.p.nome) + ' (' + dataBRc(CONF_ATUAL.p.de) + ' a ' + dataBRc(CONF_ATUAL.p.ate) + ')</div>' +
+    '<p>Nota: <b>' + o.nota + '</b> · Viagens: <b>' + o.vgs.length + '</b> · Chegadas atrasadas: <b>' + o.atrasos + '</b> · Tempo acima do padrão: <b>' + hmT(o.acima) + '</b> · Paradas fora: <b>' + o.parQtd + ' (' + hmT(o.parMin) + ')</b> · Dava + 1 viagem: <b>' + o.davaMais + '</b></p>' +
+    '<h2>Viagens</h2><table><thead><tr><th>Viagem</th><th>Data</th><th>Granja</th><th class="n">Previsto</th><th class="n">Chegou (Sascar)</th><th class="n">Nota</th><th>O que a conferência encontrou</th></tr></thead><tbody>' +
+    o.vgs.slice().sort(function (a, b) { return a.vg.inicio < b.vg.inicio ? -1 : 1; }).map(function (x) { var vg = x.vg; return '<tr><td>' + esc(vg.numero) + '</td><td>' + dataBR(vg.data) + '</td><td>' + esc(vg.integrado || '') + '</td><td class="n">' + esc(vg.hora_prevista || '—') + '</td><td class="n">' + (vg.rast_chegada_granja ? hora(vg.rast_chegada_granja) : '—') + '</td><td class="n">' + x.R.nota + '</td><td>' + (x.R.itens.filter(function (i) { return i.g; }).length ? '<ul>' + x.R.itens.filter(function (i) { return i.g; }).map(function (i) { return '<li class="g' + i.g + '">' + i.t + '</li>'; }).join('') + '</ul>' : 'ok') + '</td></tr>'; }).join('') + '</tbody></table>' +
+    '<p><small>Horários reais pelo trajeto do rastreador Sascar. Padrão = tempo dos outros motoristas na mesma granja. Gerado em ' + dataBRc(hojeISO()) + ' por ' + esc(V().eu.nome) + '.</small></p><div class="ass"><div>Motorista</div><div>Analista / Coordenação</div></div><script>setTimeout(function(){window.print()},400)<\/script></body></html>';
+  var w = window.open('', '_blank'); if (!w) return toast('Libere as janelas (pop-up) para gerar o PDF.', true);
+  w.document.open(); w.document.write(html); w.document.close();
+}
+function confBaixar() {
+  if (!CONF_ATUAL) return;
+  var C = CONF_ATUAL.C, p = CONF_ATUAL.p;
+  var cab = ['Motorista', 'Nota', 'Viagens', 'Com trajeto', 'Chegadas atrasadas', 'Atraso médio (min)', 'Min acima do padrão', 'Paradas fora', 'Min parado fora', 'Botões que não conferem', 'Etapas juntas / longe', 'Dava + 1 viagem', 'Sem foto NF/GTA'];
+  var linhas = C.lista.map(function (o) { return [o.nome, o.nota, o.vgs.length, o.comRota, o.atrasos, o.atrasos ? Math.round(o.atrasoMin / o.atrasos) : 0, Math.round(o.acima), o.parQtd, o.parMin, o.btn, o.juntas, o.davaMais, o.semFoto]; });
+  var cab2 = ['Viagem', 'Data', 'Motorista', 'Placa', 'Granja', 'Previsto', 'Saída JBS (Sascar)', 'Chegada granja (Sascar)', 'Chegada granja (botão)', 'Atraso real (min)', 'Saída granja (Sascar)', 'Chegada JBS (Sascar)', 'KM GPS', 'Paradas fora (min)', 'Min acima do padrão', 'Nota', 'Itens'];
+  var l2 = []; C.lista.forEach(function (o) { o.vgs.forEach(function (x) { var vg = x.vg; l2.push([vg.numero, dataBR(vg.data), o.nome, vg.placa, vg.integrado, vg.hora_prevista, hora(vg.rast_saida_origem), hora(vg.rast_chegada_granja), hora(vg.chegada_granja), x.R.atraso === null ? '' : x.R.atraso, hora(vg.rast_saida_granja), hora(vg.rast_chegada_destino), vg.rast_km, vg.paradas_min, Math.round(x.R.acima || 0), x.R.nota, x.R.itens.filter(function (i) { return i.g; }).map(function (i) { return i.t.replace(/<[^>]+>/g, ''); }).join(' | ')]); }); });
+  var nome = 'Conferencia viagens ' + p.de + ' a ' + p.ate + '.xlsx';
+  try { baixarArquivo(xlsxBlob([{ nome: 'Por motorista', cab: cab, linhas: linhas }, { nome: 'Viagens', cab: cab2, linhas: l2 }]), nome); toast('Planilha gerada: ' + nome); } catch (e) { toast('Não consegui gerar a planilha: ' + e.message, true); }
+}
+
+/* ------------------------------------------------------------ motorista: bloqueio de etapas suspeitas */
+function minimosEtapa() { var o = {}; String((DB.config && DB.config.etapa_min) || 'chegada_granja:10;inicio_carga:2;saida_granja:20;chegada_destino:15').split(';').forEach(function (x) { var p = x.split(':'); if (p[1]) o[p[0].trim()] = Number(p[1]) || 0; }); return o; }
+var ETAPA_ANTERIOR = { chegada_granja: 'inicio', inicio_carga: 'chegada_granja', saida_granja: 'inicio_carga', chegada_destino: 'saida_granja' };
+var NOME_ETAPA_CURTO = { inicio: 'Saí da JBS', chegada_granja: 'Cheguei na granja', inicio_carga: 'Começou o carregamento', saida_granja: 'Saí da granja', chegada_destino: 'Cheguei na JBS' };
+/** confere tempo e lugar antes de marcar. Chama seguir(extra) se puder; se não, bloqueia e oferece justificar. */
+function conferirEtapa(vg, etapa, ts, g, seguir) {
+  if (gestor()) return seguir({});
+  var ant = ETAPA_ANTERIOR[etapa], minimo = minimosEtapa()[etapa], motivo = '';
+  if (ant && vg[ant] && minimo) { var dm = minEntre(vg[ant], ts); if (dm !== null && dm < minimo) motivo = 'Faz só <b>' + Math.max(0, dm) + ' min</b> que você marcou "' + NOME_ETAPA_CURTO[ant] + '". Entre essas duas etapas o mínimo é <b>' + minimo + ' min</b>.<br><br>Marque cada etapa <b>na hora que acontece</b> — não deixe pra marcar tudo depois.'; }
+  if (!motivo && g && g.lat && Number(g.prec || 9999) <= 800) {
+    var alvo = etapa === 'chegada_destino' ? coordDestino() : coordIntegrado(integradoDe(vg.integrado_id)), raio = Number(DB.config.etapa_raio_km) || 2;
+    var d = alvo ? distKm([Number(g.lat), Number(g.lng)], alvo) : null;
+    if (d !== null && d > raio) motivo = 'Seu celular está a <b>' + fmtKm(d) + '</b> ' + (etapa === 'chegada_destino' ? 'da JBS' : 'da granja ' + esc(vg.integrado || '')) + '.<br><br>Só dá pra marcar "' + NOME_ETAPA_CURTO[etapa] + '" quando estiver lá.';
+  }
+  if (!motivo) return seguir({});
+  abrirFolha(cabFolha('Ainda não dá pra marcar', esc(NOME_ETAPA_CURTO[etapa]) + ' · ' + ts.slice(11, 16)) +
+    '<div class="aviso-form grave">' + ic('alerta') + '<span>' + motivo + '</span></div>' +
+    '<details class="campo"><summary style="font-weight:700;color:var(--azul);cursor:pointer">Está certo e o app está errado? Justifique</summary>' +
+    '<label class="campo"><span>Por que está marcando agora? <em>(vai para o analista)</em></span><textarea class="inp" id="just" rows="3" placeholder="Ex.: o GPS do celular está errado, estou na porteira da granja"></textarea></label>' +
+    '<button class="btn branco cheio" id="justok" style="margin-top:8px">' + ic('alerta') + 'Marcar mesmo assim com justificativa</button></details>' +
+    '<div class="botoes-folha"><button class="btn pri gigante cheio" data-fechar>Entendi</button></div>', function (f) {
+      f.querySelector('#justok').onclick = function () {
+        var j = f.querySelector('#just').value.trim();
+        if (j.length < 10) return toast('Escreva a justificativa (pelo menos uma frase).', true);
+        fecharFolha(); seguir({ justificativa: j });
+      };
+    }, function () { var bt = document.getElementById('bt-etapa'); if (bt) desenhar(); });
+}
+
+/* ------------------------------------------------------------ demonstração: trajeto de mentira a partir dos botões */
+function hashTxt(s) { var h = 0; s = String(s || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
+function rotaDemoPts(vg) {
+  if (!vg || !vg.inicio) return [];
+  var U = NUCLEO.util, h = hashTxt(vg.uid), J = coordDestino(), G = coordIntegrado(integradoDe(vg.integrado_id)) || [J[0] - 0.12 - (h % 7) * 0.02, J[1] - 0.2 - (h % 5) * 0.03];
+  var fimT = vg.fim || agoraTs(), t = U.mins(vg.inicio), pts = [], od = 100000 + h % 5000;
+  var add = function (p, v) { pts.push({ t: U.deMins(Math.round(t * 60) / 60).slice(0, 19), la: p[0], lo: p[1], v: v, ig: v ? 1 : (pts.length % 3 ? 1 : 0), od: Math.round(od) }); };
+  var ate = function (fim, p) { while (t < fim) { add(p, 0); t += 1.5; } };
+  var perna = function (A, B, fim, parar) {
+    var tot = Math.max(10, fim - t), n = Math.max(4, Math.round(tot / 1.5)), d = NUCLEO.distKm(A, B) || 1, meio = Math.round(n / 2);
+    for (var k = 1; k <= n; k++) { var f = k / n; add([A[0] + (B[0] - A[0]) * f + Math.sin(f * 9) * 0.004, A[1] + (B[1] - A[1]) * f], 45 + (k * 7 + h) % 40); od += d / n; t += tot / n; if (parar && k === meio) { var pp = [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f]; for (var q = 0; q < parar / 1.5; q++) { add(pp, 0); t += 1.5; } } }
+  };
+  var et = function (k, alt) { return vg[k] ? U.mins(vg[k]) : alt; };
+  var sai = U.mins(vg.inicio) + 6 + h % 25;
+  ate(sai, J);
+  var cg = et('chegada_granja', sai + 60) - (h % 4 === 0 ? 50 : 3);
+  perna(J, G, Math.max(cg, t + 20), h % 3 === 0 ? 25 + h % 30 : 0);
+  ate(et('saida_granja', t + 100) + (h % 5 === 0 ? -20 : 2), [G[0] + 0.0004, G[1]]);
+  var cd = et('chegada_destino', t + 60);
+  perna(G, J, Math.max(cd - 2, t + 20), 0);
+  ate(U.mins(fimT), [J[0] + 0.0003, J[1]]);
+  return pts;
+}
+function rotaDemo(uid) { var vg = acharV(V(), uid); var pts = rotaDemoPts(vg); return { pontos: NUCLEO.rotaCodificar(pts), locais: [], status: { demo: true } }; }
+function demoPreencherConf() {
+  if (!DEMO) return;
+  var cfg = DB.config;
+  (V().viagens || []).forEach(function (vg) {
+    if (vg.conferencia || !comGranja(vg.operacao) || vg.status !== 'Finalizada') return;
+    var pts = rotaDemoPts(vg); if (pts.length < 2) return;
+    var R = NUCLEO.analisarRota(pts, { v: vg, granja: coordIntegrado(integradoDe(vg.integrado_id)), jbs: coordDestino(), garagem: GARAGEM_PASSOS, raioG: (cfg.rota_raio_granja_m || 700) / 1000, paradaMin: cfg.rota_parada_min || 10, velAlerta: cfg.vel_alerta || 80 });
+    R.em = agoraTs(); NUCLEO.aplicarConferencia(vg, R); NUCLEO.recalcViagem(vg, cfg);
+  });
+}
+
 /* ============================================================ MAPA AO VIVO (Leaflet + mapas Esri, sem chave) */
 var MAPA = { el: null, map: null, marc: {}, extras: null, ajustado: false, filtro: 'todos', busca: '', camadas: {}, base: '', cheia: false, sel: '' };
 var FUNDOS = {
@@ -4913,13 +5599,52 @@ function focarCaminhao(placa) {
   if (!MAPA.map) return;
   if (!MAPA.marc[placa]) { MAPA.filtro = 'todos'; MAPA.busca = ''; atualizarMapa(); }
   MAPA.sel = placa;
-  MAPA.map.flyTo([r.lat, r.lng], 15, { duration: .7 });
-  setTimeout(function () { if (MAPA.marc[placa]) MAPA.marc[placa].openPopup(); }, 760);
+  MAPA.map.closePopup(); MAPA.map.flyTo([r.lat, r.lng], 13, { duration: .7 });
+  mostrarRotaMapa(placa);
   document.querySelectorAll('.rast-linha').forEach(function (x) { x.classList.toggle('on', x.dataset.placa === placa); });
   if (document.querySelector('.mp-pagina') && window.innerWidth <= 760) { alternarFolhaRast(false); return; }
   var s = document.getElementById('slot-mapa'); if (s && !MAPA.cheia && window.innerWidth < 980) s.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
-function centralizarMapa() { MAPA.ajustado = false; MAPA.sel = ''; if (MAPA.map) MAPA.map.closePopup(); atualizarMapa(); }
+/* ------------------------------------------------------------ rota da viagem no mapa ao vivo (toque na placa) */
+function avisoRota(txt, vg) {
+  var s = document.getElementById('slot-mapa'); if (!s) return;
+  var a = s.querySelector('.rota-aviso');
+  if (!a) { a = document.createElement('div'); a.className = 'rota-aviso'; s.appendChild(a); if (window.L) { L.DomEvent.disableClickPropagation(a); L.DomEvent.disableScrollPropagation(a); } }
+  a.innerHTML = '<span>' + txt + '</span>' + (vg ? '<a href="#viagem/' + esc(vg.uid) + '">Ver viagem</a>' : '') + '<button onclick="limparRotaMapa()" aria-label="Fechar">' + ic('x') + '</button>';
+}
+function limparRotaMapa() {
+  if (MAPA.rota) MAPA.rota.clearLayers();
+  var s = document.getElementById('slot-mapa'), a = s && s.querySelector('.rota-aviso'); if (a) a.remove();
+  MAPA.rotaPlaca = '';
+}
+function mostrarRotaMapa(placa) {
+  if (!MAPA.map || !window.L) return;
+  var v = V(), vg = viagemDaPlaca(v, placa) || (v.viagens || []).filter(function (x) { return x.placa === placa && x.status === 'Finalizada' && String(x.fim || '').slice(0, 10) === hojeISO(); }).slice(-1)[0];
+  if (!MAPA.rota || !MAPA.map.hasLayer(MAPA.rota)) MAPA.rota = L.layerGroup().addTo(MAPA.map);
+  MAPA.rota.clearLayers(); MAPA.rotaPlaca = placa;
+  if (!vg) return avisoRota('<b>' + esc(placa) + '</b> sem viagem hoje', null);
+  avisoRota('Carregando a rota de <b>' + esc(placa) + '</b>…', vg);
+  chamar('rota', { uid: vg.uid }).then(function (d) {
+    if (MAPA.rotaPlaca !== placa || !MAPA.rota) return;
+    var pts = NUCLEO.rotaDecodificar(d && d.pontos), r = rastDe(placa);
+    if (r && vg.status === 'Em andamento' && (!pts.length || pts[pts.length - 1].t < agoraTs())) pts.push({ t: agoraTs(), la: r.lat, lo: r.lng, v: r.vel || 0, ig: r.ign ? 1 : 0, od: 0 });
+    var titulo = '<b>' + esc(vg.numero || placa) + '</b> · ' + esc(apelido(vg.motorista_id, vg.motorista)) + (vg.integrado ? ' · ' + esc(vg.integrado) : '');
+    if (pts.length < 2) return avisoRota(titulo + ' · rota ainda chegando (atualiza de 10 em 10 min)', vg);
+    var cfg = DB.config, cor = function (vel) { return vel <= 4 ? '#8593A6' : vel > (cfg.vel_alerta || 80) ? '#E5484D' : '#1665C1'; };
+    for (var i = 0; i + 1 < pts.length; i++) L.polyline([[pts[i].la, pts[i].lo], [pts[i + 1].la, pts[i + 1].lo]], { color: cor(pts[i].v), weight: 5, opacity: .85 }).bindTooltip(pts[i].t.slice(11, 16) + ' · ' + pts[i].v + ' km/h', { sticky: true }).addTo(MAPA.rota);
+    var R = NUCLEO.analisarRota(pts, { v: vg, granja: coordIntegrado(integradoDe(vg.integrado_id)), jbs: coordDestino(), garagem: GARAGEM_PASSOS, raioG: (cfg.rota_raio_granja_m || 700) / 1000, paradaMin: cfg.rota_parada_min || 10, velAlerta: cfg.vel_alerta || 80, locais: d.locais, segs: true });
+    var pin = function (ll, html, cls, tt) { L.marker(ll, { zIndexOffset: 600, icon: L.divIcon({ className: 'vk-wrap', iconSize: [24, 24], iconAnchor: [12, 12], html: '<div class="conf-pin ' + cls + '">' + html + '</div>' }) }).bindTooltip(tt, { direction: 'top' }).addTo(MAPA.rota); };
+    pin([pts[0].la, pts[0].lo], 'A', 'ini', 'Saída · ' + pts[0].t.slice(11, 16));
+    (R.segs || []).filter(function (s) { return s.tipo === 'PAR' && s.m >= 5; }).forEach(function (s) {
+      var fora = !s.zona && s.m >= (cfg.rota_parada_min || 10);
+      pin([s.la, s.lo], fora ? '!' : 'P', fora ? 'fora' : 'par', '<b>' + esc(s.cls) + '</b> · ' + hmT(s.m) + '<br>' + s.i.slice(11, 16) + ' → ' + s.f.slice(11, 16) + (s.loc ? '<br>' + esc(s.loc) : ''));
+    });
+    var g = R.granja || coordIntegrado(integradoDe(vg.integrado_id)); if (g) L.circle(g, { radius: cfg.rota_raio_granja_m || 700, color: '#E89B00', weight: 2, fillOpacity: .08, dashArray: '4 6' }).bindTooltip('Granja ' + esc(vg.integrado || '')).addTo(MAPA.rota);
+    MAPA.map.fitBounds(pts.map(function (p) { return [p.la, p.lo]; }), { padding: [40, 40], maxZoom: 14 });
+    avisoRota(titulo + ' · ' + fmt(R.km) + ' km' + (R.parQtd ? ' · <b style="color:#B42318">' + R.parQtd + ' parada' + (R.parQtd > 1 ? 's' : '') + ' fora</b>' : ''), vg);
+  }, function () { avisoRota('Não consegui buscar a rota de <b>' + esc(placa) + '</b> agora', vg); });
+}
+function centralizarMapa() { limparRotaMapa(); MAPA.ajustado = false; MAPA.sel = ''; if (MAPA.map) MAPA.map.closePopup(); atualizarMapa(); }
 function contagemRast(v) {
   var c = { mov: 0, lig: 0, par: 0, atr: 0, off: 0, sem: 0, viagem: 0, total: 0 };
   (v.caminhoes || []).filter(ativo).forEach(function (x) { c[estadoRast(rastDe(x.placa))]++; c.total++; if (viagemDaPlaca(v, x.placa)) c.viagem++; });
