@@ -1026,6 +1026,7 @@ tr.conf-fora td { background: #FDECEC; }
 tr.conf-lin { cursor: pointer; } tr.conf-lin:hover td { background: var(--fundo); }
 .lt-dia { display: flex; align-items: center; gap: 8px; margin: 16px 2px 6px; color: var(--azul); font-size: 15px; } .lt-dia svg { width: 18px; height: 18px; } .lt-dia small { color: var(--tinta-3); font-weight: 600; }
 tr.ps-sel td { background: #FDECEC; }
+.ps-just { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; color: #08794F; } .ps-just svg { width: 15px; height: 15px; }
 a.conf-vg { display: block; text-decoration: none; color: inherit; }
 .conf-vg-l1 { display: flex; justify-content: space-between; gap: 10px; }
 .conf-vg small { color: var(--tinta-2); font-size: 13px; }
@@ -5355,7 +5356,16 @@ function periodoPS() {
   if (PS.per === 'ant') { var a = new Date(d.getFullYear(), d.getMonth() - 1, 1), b = new Date(d.getFullYear(), d.getMonth(), 0); return { de: isoDe(a), ate: isoDe(b), nome: MESES[a.getMonth()] + ' de ' + a.getFullYear() }; }
   return { de: h, ate: h, nome: 'hoje' };
 }
-function paradasSuspeitas(viagens, p) {
+function ocorrenciaDaParada(ocs, vg, x) {
+  var U = NUCLEO.util, de = U.deMins(U.mins(x.i) - 10), ate = U.deMins(U.mins(x.f) + 30);
+  return (ocs || []).filter(function (o) {
+    if (!o || !o.data_hora || o.status === 'Cancelada') return false;
+    var mesmo = o.viagem_uid ? o.viagem_uid === vg.uid : ((o.motorista_id && o.motorista_id === vg.motorista_id) || (o.placa && chave(o.placa) === chave(vg.placa)));
+    var dh = String(o.data_hora).slice(0, 19);
+    return mesmo && dh >= de && dh <= ate;
+  })[0] || null;
+}
+function paradasSuspeitas(viagens, p, ocs) {
   var l = [], lim = psMin();
   (viagens || []).forEach(function (vg) {
     if (vg.status === 'Cancelada') return;
@@ -5364,7 +5374,7 @@ function paradasSuspeitas(viagens, p) {
     c.par.forEach(function (x) {
       if (!x || !(x.m > lim)) return;
       var dia = String(x.i || '').slice(0, 10); if (dia < p.de || dia > p.ate) return;
-      l.push({ i: x.i, f: x.f, m: x.m, la: x.la, lo: x.lo, loc: x.loc || '', ig: x.ig, vg: vg, motId: id, mot: nome, placa: vg.placa || '' });
+      l.push({ i: x.i, f: x.f, m: x.m, la: x.la, lo: x.lo, loc: x.loc || '', ig: x.ig, vg: vg, motId: id, mot: nome, placa: vg.placa || '', oc: ocorrenciaDaParada(ocs, vg, x) });
     });
   });
   return l.sort(function (a, b) { return a.i < b.i ? 1 : a.i > b.i ? -1 : 0; });
@@ -5379,7 +5389,8 @@ function telaParadas() {
     demoPreencherConf();
     dadosPeriodo(p).then(function (d) {
       var el = document.getElementById('ps-rel'); if (!el) return;
-      PS_ATUAL = { p: p, l: paradasSuspeitas(d.viagens, p), nv: (d.viagens || []).filter(function (x) { return x.conferencia; }).length };
+      var todas = paradasSuspeitas(d.viagens, p, d.ocorrencias);
+      PS_ATUAL = { p: p, todas: todas, l: todas.filter(function (x) { return !x.oc; }), lj: todas.filter(function (x) { return x.oc; }), nv: (d.viagens || []).filter(function (x) { return x.conferencia; }).length };
       el.innerHTML = htmlParadas();
     }, function (e) { var el = document.getElementById('ps-rel'); if (el) el.innerHTML = '<div class="vazio"><b>Não consegui carregar</b>' + esc(e.message) + '</div>'; });
   };
@@ -5389,7 +5400,7 @@ function psFiltrar(id) { PS.mot = PS.mot === id ? '' : id; var el = document.get
 function htmlParadas() {
   var A = PS_ATUAL; if (!A) return '';
   var l = A.l;
-  if (!l.length) return '<div class="vazio"><b>Nenhuma parada suspeita ' + esc(A.p.nome) + '</b>' + (A.nv ? 'Nenhum caminhão ficou parado mais de ' + psMin() + ' min fora da granja, JBS e garagem.' : 'Ainda não tem viagem com trajeto da Sascar nesse período.') + '</div>';
+  if (!l.length) return '<div class="vazio"><b>Nenhuma parada suspeita ' + esc(A.p.nome) + '</b>' + (A.lj.length ? 'As paradas acima de ' + psMin() + ' min têm ocorrência lançada pelo motorista (veja abaixo).' : A.nv ? 'Nenhum caminhão ficou parado mais de ' + psMin() + ' min fora da granja, JBS e garagem.' : 'Ainda não tem viagem com trajeto da Sascar nesse período.') + '</div>' + htmlJustificadas();
   var tot = l.reduce(function (s, x) { return s + x.m; }, 0), mots = {}, locais = {};
   l.forEach(function (x) {
     var o = mots[x.motId] = mots[x.motId] || { id: x.motId, nome: x.mot, n: 0, min: 0, maior: 0, vgs: {} };
@@ -5421,13 +5432,25 @@ function htmlParadas() {
         return '<tr class="conf-lin" onclick="ir(\'viagem/' + kq(x.vg.uid) + '\')"><td class="n">' + hora(x.i) + '</td><td class="n">' + hora(x.f) + '</td><td class="n"><b style="color:#B42318">' + psDur(x.m) + '</b></td><td><b>' + esc(x.mot) + '</b></td><td>' + esc(x.placa) + '</td><td><a href="#viagem/' + esc(x.vg.uid) + '" onclick="event.stopPropagation()">' + esc(x.vg.numero || 'ver') + '</a></td><td>' + esc(x.vg.integrado || '—') + '</td><td>' + esc(x.loc || '—') + '</td><td>' + (x.ig === 1 ? 'ligado' : x.ig === 0 ? 'desligado' : '—') + '</td><td>' + gm(x.la, x.lo) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   });
-  h += '<p class="fraco" style="font-size:13px;margin:10px 2px">Parada suspeita = caminhão parado (4 km/h ou menos) mais de ' + psMin() + ' min, durante a viagem, fora da granja (' + (DB.config.rota_raio_granja_m || 700) + ' m), da JBS (800 m) e da garagem (350 m). Tudo pelo rastreador Sascar. "Motor" é como estava a ignição quando parou.</p>';
+  h += htmlJustificadas();
+  h += '<p class="fraco" style="font-size:13px;margin:10px 2px">Parada suspeita = caminhão parado (4 km/h ou menos) mais de ' + psMin() + ' min, durante a viagem, fora da granja (' + (DB.config.rota_raio_granja_m || 700) + ' m), da JBS (800 m) e da garagem (350 m). Tudo pelo rastreador Sascar. "Motor" é como estava a ignição quando parou. Se o motorista lançou ocorrência na hora da parada (pneu furado, quebra etc.), ela sai das suspeitas e vai para as justificadas.</p>';
   return h;
 }
+function htmlJustificadas() {
+  var A = PS_ATUAL, lj = (A && A.lj) || []; if (!lj.length) return '';
+  var lf = PS.mot ? lj.filter(function (x) { return x.motId === PS.mot; }) : lj; if (!lf.length) return '';
+  return '<div class="secao"><h2>Justificadas pelo motorista</h2><span class="fraco">' + lf.length + ' com ocorrência na hora · não contam</span></div>' +
+    '<div class="cartao rolagem" style="margin:0"><table class="tabela conf-tab"><thead><tr><th>Data</th><th class="n">Início</th><th class="n">Fim</th><th class="n">Parado</th><th>Motorista</th><th>Placa</th><th>Viagem</th><th>Ocorrência</th><th>Local</th><th></th></tr></thead><tbody>' +
+    lf.map(function (x) {
+      var o = x.oc;
+      return '<tr class="conf-lin" onclick="ir(\'viagem/' + kq(x.vg.uid) + '\')"><td>' + dataBR(x.i) + '</td><td class="n">' + hora(x.i) + '</td><td class="n">' + hora(x.f) + '</td><td class="n"><b>' + psDur(x.m) + '</b></td><td><b>' + esc(x.mot) + '</b></td><td>' + esc(x.placa) + '</td><td><a href="#viagem/' + esc(x.vg.uid) + '" onclick="event.stopPropagation()">' + esc(x.vg.numero || 'ver') + '</a></td>' +
+        '<td><span class="ps-just">' + ic('ok') + esc(o.tipo || 'Ocorrência') + '</span><small> ' + hora(o.data_hora) + (o.numero ? ' · ' + esc(o.numero) : '') + (o.descricao ? ' · ' + esc(String(o.descricao).slice(0, 60)) : '') + '</small></td><td>' + esc(x.loc || '—') + '</td><td>' + (x.la ? '<a class="btn peq branco" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + x.la + ',' + x.lo + '" onclick="event.stopPropagation()">' + ic('pin') + 'Mapa</a>' : '') + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+}
 function baixarParadas() {
-  var A = PS_ATUAL; if (!A || !A.l.length) return toast('Não tem parada suspeita nesse período.', true);
-  var cab = ['Data', 'Dia', 'Início', 'Fim', 'Parado (min)', 'Motorista', 'Placa', 'Viagem', 'Granja', 'Local', 'Motor', 'Latitude', 'Longitude'];
-  var linhas = A.l.slice().reverse().map(function (x) { return [dataBRc(x.i), DIAS[dataDe(x.i.slice(0, 10)).getDay()], hora(x.i), hora(x.f), Math.round(x.m), x.mot, x.placa, x.vg.numero || '', x.vg.integrado || '', x.loc, x.ig === 1 ? 'ligado' : x.ig === 0 ? 'desligado' : '', x.la || '', x.lo || '']; });
+  var A = PS_ATUAL; if (!A || !A.todas.length) return toast('Não tem parada nesse período.', true);
+  var cab = ['Data', 'Dia', 'Início', 'Fim', 'Parado (min)', 'Motorista', 'Placa', 'Viagem', 'Granja', 'Local', 'Motor', 'Latitude', 'Longitude', 'Justificada (ocorrência)'];
+  var linhas = A.todas.slice().reverse().map(function (x) { return [dataBRc(x.i), DIAS[dataDe(x.i.slice(0, 10)).getDay()], hora(x.i), hora(x.f), Math.round(x.m), x.mot, x.placa, x.vg.numero || '', x.vg.integrado || '', x.loc, x.ig === 1 ? 'ligado' : x.ig === 0 ? 'desligado' : '', x.la || '', x.lo || '', x.oc ? (x.oc.tipo || 'Ocorrência') + ' ' + hora(x.oc.data_hora) + (x.oc.descricao ? ' - ' + x.oc.descricao : '') : '']; });
   var mots = {}; A.l.forEach(function (x) { var o = mots[x.mot] = mots[x.mot] || [x.mot, 0, 0]; o[1]++; o[2] += Math.round(x.m); });
   var nome = 'Paradas suspeitas ' + A.p.de + (A.p.ate !== A.p.de ? ' a ' + A.p.ate : '') + '.xlsx';
   try { baixarArquivo(xlsxBlob([{ nome: 'Paradas', cab: cab, linhas: linhas }, { nome: 'Por motorista', cab: ['Motorista', 'Paradas', 'Tempo parado (min)'], linhas: Object.keys(mots).map(function (k) { return mots[k]; }).sort(function (a, b) { return b[2] - a[2]; }) }]), nome); toast('Planilha gerada: ' + nome); } catch (e) { toast('Não consegui gerar a planilha: ' + e.message, true); }
