@@ -1344,6 +1344,14 @@ var NUCLEO = (function () {
       var a = pts[i - 1], b = pts[i + 1], dab = distKmN([a.la, a.lo], [p.la, p.lo]), dac = distKmN([a.la, a.lo], [b.la, b.lo]), h = Math.max(difMin(a.t, p.t), 0.5) / 60;
       return !(dab > 2 && dab / h > 150 && dac < dab / 2);
     });
+    /* Sascar às vezes manda velocidade 0 com o caminhão andando (posição guardada / sem sinal): se mudou de lugar, não é parada */
+    pts = pts.map(function (p, i) {
+      var a = pts[i - 1], b = pts[i + 1];
+      if ((p.v || 0) > 4 || !b) return p;
+      var buraco = difMin(p.t, b.t) > 10 && distKmN([p.la, p.lo], [b.la, b.lo]) > 1;
+      var andando = a && distKmN([a.la, a.lo], [p.la, p.lo]) > 0.5 && distKmN([p.la, p.lo], [b.la, b.lo]) > 0.5 && distKmN([a.la, a.lo], [b.la, b.lo]) > 0.5;
+      return buraco || andando ? { t: p.t, la: p.la, lo: p.lo, v: 5, ig: p.ig, od: p.od, vc: 1 } : p;
+    });
     R.n = pts.length;
     if (pts.length < 2) { R.cob = 'sem'; return R; }
     var granja = ctx.granja || null;
@@ -1432,7 +1440,7 @@ var NUCLEO = (function () {
     var km = 0, od0 = null, od1 = null;
     for (var e = 0; e + 1 < pts.length; e++) {
       if (!noTrecho(pts[e].t)) continue;
-      if (!parado(pts[e]) || !parado(pts[e + 1])) km += distKmN([pts[e].la, pts[e].lo], [pts[e + 1].la, pts[e + 1].lo]);
+      if ((!parado(pts[e]) && !pts[e].vc) || (!parado(pts[e + 1]) && !pts[e + 1].vc)) km += distKmN([pts[e].la, pts[e].lo], [pts[e + 1].la, pts[e + 1].lo]);
       if (pts[e].od) { if (od0 === null) od0 = pts[e].od; od1 = pts[e + 1].od || od1; }
       if (pts[e].v > R.vmax) R.vmax = pts[e].v;
       if (ctx.velAlerta && pts[e].v > ctx.velAlerta && !(pts[e - 1] && pts[e - 1].v > ctx.velAlerta)) R.exc++;
