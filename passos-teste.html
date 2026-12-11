@@ -1029,6 +1029,11 @@ a.conf-vg { display: block; text-decoration: none; color: inherit; }
 .conf-vg small { color: var(--tinta-2); font-size: 13px; }
 .conf-vg ul { margin: 6px 0 0; padding-left: 18px; font-size: 13.5px; font-weight: 600; }
 .conf-vg + .conf-vg { margin-top: 8px; }
+.rota-aviso { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 900; background: #fff; border-radius: 14px; box-shadow: 0 6px 18px rgba(10,33,64,.25); padding: 9px 10px 9px 13px; display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
+.rota-aviso span { flex: 1; min-width: 0; }
+.rota-aviso a { font-weight: 800; color: var(--azul); white-space: nowrap; text-decoration: none; }
+.rota-aviso button { border: 0; background: var(--fundo); border-radius: 10px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; flex: none; cursor: pointer; }
+.rota-aviso button svg { width: 16px; height: 16px; }
 </style>
 </head>
 <body>
@@ -2751,14 +2756,15 @@ function tocarSinc() {
 }
 function navHtml(r) {
   var itens = gestor()
-    ? [['aovivo', 'casa', 'Ao vivo'], ['motoristas', 'pessoas', 'Motoristas'], ['viagens', 'lista', 'Viagens'], ['ocorrencias', 'alerta', 'Ocorrências'], ['jornada', 'relogio', 'Jornada'], ['mais', 'grafico', 'Mais']]
+    ? [['aovivo', 'casa', 'Ao vivo'], ['viagens', 'lista', 'Viagens'], ['ocorrencias', 'alerta', 'Ocorrências'], ['mais', 'grafico', 'Mais']]
     : [['inicio', 'casa', 'Início'], ['viagens', 'lista', 'Viagens'], ['rotas', 'mapa', 'Rotas']].concat(podeRast() ? [['mapa', 'satelite', 'Frota']] : []).concat(ehGestor() ? [['painel', 'grafico', 'Painel']] : [['perfil', 'pessoa', 'Eu']]);
   var abertas = gestor() ? (V().ocorrencias || []).filter(function (o) { return o.status === 'Aberta'; }).length : 0;
   var base = r.split('/')[0];
   if (base === 'viagem') base = 'viagens';
   if (base === 'contatos') base = 'rotas';
-  if (['indicadores', 'documentos', 'cad', 'fechamento'].indexOf(base) >= 0 || (base === 'mapa' && gestor())) base = 'mais';
+  if (['indicadores', 'documentos', 'cad', 'fechamento', 'conferencia'].indexOf(base) >= 0 || (base === 'mapa' && gestor())) base = 'mais';
   if (base === 'rjornada') base = 'jornada';
+  if (gestor() && (base === 'jornada' || base === 'motoristas')) base = 'mais';
   if (base === 'jornada' && !gestor()) base = 'perfil';
   return '<nav class="nav" style="--n:' + itens.length + '">' + itens.map(function (i) {
     return '<a href="#' + i[0] + '" class="' + (base === i[0] ? 'on' : '') + '">' + ic(i[1]) + i[2] + (i[0] === 'ocorrencias' && abertas ? '<span class="bolinha">' + abertas + '</span>' : '') + '</a>';
@@ -3567,13 +3573,11 @@ function telaAoVivo() {
     '<a class="kpi" href="#viagens" onclick="FV_MODO=\'lista\';FV.st=\'enc\';FV.per=\'hoje\';FV.mot=\'\'"><b class="num">' + finHoje.length + '<span class="kpi-sub">/' + deHoje.length + '</span></b><small>viagens encerradas hoje</small></a>' +
     '<a class="kpi" href="#indicadores"><b class="num">' + fmt(km) + '</b><small>km rodados hoje</small></a>' +
     '<a class="kpi' + (ocAb.length ? ' vermelho' : '') + '" href="#ocorrencias"><b class="num">' + ocAb.length + '</b><small>ocorrências abertas</small></a></div>';
-  h += rmFaixaAoVivo();
-  h += acoesRapidas(ocAb.length);
-  var modo = podeRast() ? (PREF.vivo || 'mapa') : 'patio', h2 = '';
-  if (podeRast()) h += '<div class="seg seg-vivo" style="margin-top:14px"><button data-vivo="mapa" class="' + (modo === 'mapa' ? 'on' : '') + '">' + ic('mapa') + ' Mapa ao vivo</button><button data-vivo="patio" class="' + (modo === 'patio' ? 'on' : '') + '">' + ic('caminhao') + ' Pátio 3D</button></div>';
+  var modo = podeRast() ? 'mapa' : '', h2 = '';
+  h += '<div class="linha-btns" style="margin-top:12px"><button class="btn pri" onclick="formViagem()">' + ic('mais') + 'Lançar viagem</button></div>';
   if (modo === 'mapa') {
     h += blocoMapaHtml(v, 'min(60vh, 560px)', 'inicio');
-  } else {
+  } else if (modo === 'patio') {
     var cams = (v.caminhoes || []).filter(ativo).slice().sort(function (a, b) { return (Number(a.frota) || 9999) - (Number(b.frota) || 9999); });
     var ultimaDe = function (placa) { var l = (v.viagens || []).filter(function (x) { return x.placa === placa && x.status === 'Finalizada'; }); return l[l.length - 1]; };
     h2 += '<section class="patio"><div class="cab"><h3>Frota ao vivo</h3><small>' + abertas.length + ' de ' + cams.length + ' rodando</small></div>' +
@@ -3591,16 +3595,8 @@ function telaAoVivo() {
     document.querySelectorAll('[data-vivo]').forEach(function (b) { b.onclick = function () { PREF.vivo = b.dataset.vivo; salvarPref(); desenhar(); }; });
     if (modo === 'mapa') { ligarCabMapa(); montarMapa(); }
   };
-  var lanc = lancamentosHoje(v), alV = alertasViagem(v);
-  h += '<div class="secao"><h2>Lançamentos dos motoristas hoje</h2>' + (lanc.length ? '<span class="fraco">' + lanc.length + '</span>' : '') + '</div>' +
-    (lanc.length ? '<div class="lista">' + lanc.slice(0, 8).map(linhaLancamento).join('') + '</div>' + (lanc.length > 8 ? '<details class="mais-lanc"><summary class="ver-mais">+ ' + (lanc.length - 8) + ' lançamentos de hoje</summary><div class="lista" style="margin-top:8px">' + lanc.slice(8).map(linhaLancamento).join('') + '</div></details>' : '') : '<div class="vazio" style="padding:16px"><b>Nenhum lançamento hoje ainda</b>Quando o motorista lançar viagem, etapa ou ocorrência, aparece aqui na hora.</div>');
+  h += '<div class="secao"><h2>Em viagem agora</h2><span class="fraco">' + abertas.length + '</span></div>' + (abertas.length ? '<div class="lista">' + abertas.slice().sort(function (a, b) { return String(a.inicio).localeCompare(String(b.inicio)); }).map(cartaoViagem).join('') + '</div>' : '<div class="vazio" style="padding:14px">Nenhum caminhão em viagem agora.</div>');
   if (ocAb.length) h += '<div class="secao"><h2>Ocorrências abertas</h2><a href="#ocorrencias">Ver todas</a></div><div class="lista">' + ocAb.slice(-3).reverse().map(cartaoOcorrencia).join('') + '</div>';
-  h += '<div class="secao"><h2>Em viagem agora</h2><button class="link" onclick="formViagem()">+ Lançar</button></div>' + (abertas.length ? '<div class="lista">' + abertas.slice().sort(function (a, b) { return String(a.inicio).localeCompare(String(b.inicio)); }).map(cartaoViagem).join('') + '</div>' : '<div class="vazio" style="padding:16px">Nenhum caminhão em viagem agora.</div>');
-  if (alV.length) h += '<details class="cartao avisos-vg" style="margin-top:10px"><summary>' + ic('alerta') + 'Avisos das viagens (' + alV.length + ')</summary><div class="lista" style="margin-top:10px">' + alV.map(alertaHtml).join('') + '</div></details>';
-  h += '<div class="secao"><h2>Encerradas hoje</h2><a href="#viagens" onclick="FV_MODO=\'lista\';FV.st=\'enc\';FV.per=\'hoje\';FV.mot=\'\'">Ver todas</a></div>' +
-    (finHoje.length ? '<div class="lista">' + finHoje.slice().sort(function (a, b) { return String(b.fim).localeCompare(String(a.fim)); }).slice(0, 4).map(cartaoViagem).join('') + (finHoje.length > 4 ? '<a class="ver-mais" href="#viagens" onclick="FV_MODO=\'lista\';FV.st=\'enc\';FV.per=\'hoje\';FV.mot=\'\'">+ ' + (finHoje.length - 4) + ' encerradas hoje · ver todas</a>' : '') + '</div>' : '<div class="vazio" style="padding:16px">Nenhuma viagem encerrada ainda hoje.</div>');
-  if (deHoje.length) h += '<div class="secao"><h2>Viagens de cada motorista hoje</h2><a href="#fechamento">Mês todo</a></div>' + htmlPorMotorista(deHoje, '', "irDiaMot('viagens','%ID%','" + hojeISO() + "')");
-  h += '<div class="atalhos" style="margin-top:16px"><a class="atalho" href="#indicadores"><span class="ico" style="background:#E3EEFF;color:#1665C1">' + ic('grafico') + '</span><span><b>Indicadores</b><small>Onde o tempo está indo</small></span></a><a class="atalho" href="#' + (podeRast() ? 'mapa' : 'cad/integrados') + '"><span class="ico" style="background:#DBF4E8;color:#08794F">' + ic('mapa') + '</span><span><b>' + (podeRast() ? 'Rastreamento' : 'Granjas e rotas') + '</b><small>' + (podeRast() ? 'Frota ao vivo no mapa' : 'Localização das granjas') + '</small></span></a></div>';
   return h;
 }
 function rastVagaHtml(placa) {
@@ -3743,6 +3739,7 @@ function telaMais() {
   var semGps = (v.integrados || []).filter(function (i) { return ativo(i) && !i.latitude && !i.link_rota; }).length;
   return '<div class="secao" style="margin-top:4px"><h2>Mais</h2></div><div class="menu-lista">' +
     it('#conferencia', 'alvo', 'background:#FDECEC;color:#B42318', 'Conferência das viagens (rastreador)', 'Atraso real na granja, tempo acima do padrão, paradas fora da rota, botões que não conferem · ficha por motorista') +
+    it('#jornada', 'relogio', 'background:#FFF3D1;color:#7A4B00', 'Jornada dos motoristas', 'Jornada pela Sascar: início, fim, horas e extras de cada um') +
     it('#motoristas', 'pessoas', 'background:#FFEBD9;color:#B4570B', 'Relatório por motorista', 'Quem está lançando certo, quem está pela metade e quem não está fazendo') +
     it('#fechamento', 'calendario', 'background:#DFF3EA;color:#08794F', 'Fechamento do mês', 'Viagens de cada motorista por dia, km, horas e extras · baixa em Excel') +
     it('#rjornada', 'relogio', 'background:#FFF3D1;color:#7A4B00', 'Relatório de jornada (imprimir)', 'Espelho por motorista: início, fim, refeição, extras e assinatura · PDF ou Excel') +
@@ -5602,13 +5599,52 @@ function focarCaminhao(placa) {
   if (!MAPA.map) return;
   if (!MAPA.marc[placa]) { MAPA.filtro = 'todos'; MAPA.busca = ''; atualizarMapa(); }
   MAPA.sel = placa;
-  MAPA.map.flyTo([r.lat, r.lng], 15, { duration: .7 });
-  setTimeout(function () { if (MAPA.marc[placa]) MAPA.marc[placa].openPopup(); }, 760);
+  MAPA.map.closePopup(); MAPA.map.flyTo([r.lat, r.lng], 13, { duration: .7 });
+  mostrarRotaMapa(placa);
   document.querySelectorAll('.rast-linha').forEach(function (x) { x.classList.toggle('on', x.dataset.placa === placa); });
   if (document.querySelector('.mp-pagina') && window.innerWidth <= 760) { alternarFolhaRast(false); return; }
   var s = document.getElementById('slot-mapa'); if (s && !MAPA.cheia && window.innerWidth < 980) s.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
-function centralizarMapa() { MAPA.ajustado = false; MAPA.sel = ''; if (MAPA.map) MAPA.map.closePopup(); atualizarMapa(); }
+/* ------------------------------------------------------------ rota da viagem no mapa ao vivo (toque na placa) */
+function avisoRota(txt, vg) {
+  var s = document.getElementById('slot-mapa'); if (!s) return;
+  var a = s.querySelector('.rota-aviso');
+  if (!a) { a = document.createElement('div'); a.className = 'rota-aviso'; s.appendChild(a); if (window.L) { L.DomEvent.disableClickPropagation(a); L.DomEvent.disableScrollPropagation(a); } }
+  a.innerHTML = '<span>' + txt + '</span>' + (vg ? '<a href="#viagem/' + esc(vg.uid) + '">Ver viagem</a>' : '') + '<button onclick="limparRotaMapa()" aria-label="Fechar">' + ic('x') + '</button>';
+}
+function limparRotaMapa() {
+  if (MAPA.rota) MAPA.rota.clearLayers();
+  var s = document.getElementById('slot-mapa'), a = s && s.querySelector('.rota-aviso'); if (a) a.remove();
+  MAPA.rotaPlaca = '';
+}
+function mostrarRotaMapa(placa) {
+  if (!MAPA.map || !window.L) return;
+  var v = V(), vg = viagemDaPlaca(v, placa) || (v.viagens || []).filter(function (x) { return x.placa === placa && x.status === 'Finalizada' && String(x.fim || '').slice(0, 10) === hojeISO(); }).slice(-1)[0];
+  if (!MAPA.rota || !MAPA.map.hasLayer(MAPA.rota)) MAPA.rota = L.layerGroup().addTo(MAPA.map);
+  MAPA.rota.clearLayers(); MAPA.rotaPlaca = placa;
+  if (!vg) return avisoRota('<b>' + esc(placa) + '</b> sem viagem hoje', null);
+  avisoRota('Carregando a rota de <b>' + esc(placa) + '</b>…', vg);
+  chamar('rota', { uid: vg.uid }).then(function (d) {
+    if (MAPA.rotaPlaca !== placa || !MAPA.rota) return;
+    var pts = NUCLEO.rotaDecodificar(d && d.pontos), r = rastDe(placa);
+    if (r && vg.status === 'Em andamento' && (!pts.length || pts[pts.length - 1].t < agoraTs())) pts.push({ t: agoraTs(), la: r.lat, lo: r.lng, v: r.vel || 0, ig: r.ign ? 1 : 0, od: 0 });
+    var titulo = '<b>' + esc(vg.numero || placa) + '</b> · ' + esc(apelido(vg.motorista_id, vg.motorista)) + (vg.integrado ? ' · ' + esc(vg.integrado) : '');
+    if (pts.length < 2) return avisoRota(titulo + ' · rota ainda chegando (atualiza de 10 em 10 min)', vg);
+    var cfg = DB.config, cor = function (vel) { return vel <= 4 ? '#8593A6' : vel > (cfg.vel_alerta || 80) ? '#E5484D' : '#1665C1'; };
+    for (var i = 0; i + 1 < pts.length; i++) L.polyline([[pts[i].la, pts[i].lo], [pts[i + 1].la, pts[i + 1].lo]], { color: cor(pts[i].v), weight: 5, opacity: .85 }).bindTooltip(pts[i].t.slice(11, 16) + ' · ' + pts[i].v + ' km/h', { sticky: true }).addTo(MAPA.rota);
+    var R = NUCLEO.analisarRota(pts, { v: vg, granja: coordIntegrado(integradoDe(vg.integrado_id)), jbs: coordDestino(), garagem: GARAGEM_PASSOS, raioG: (cfg.rota_raio_granja_m || 700) / 1000, paradaMin: cfg.rota_parada_min || 10, velAlerta: cfg.vel_alerta || 80, locais: d.locais, segs: true });
+    var pin = function (ll, html, cls, tt) { L.marker(ll, { zIndexOffset: 600, icon: L.divIcon({ className: 'vk-wrap', iconSize: [24, 24], iconAnchor: [12, 12], html: '<div class="conf-pin ' + cls + '">' + html + '</div>' }) }).bindTooltip(tt, { direction: 'top' }).addTo(MAPA.rota); };
+    pin([pts[0].la, pts[0].lo], 'A', 'ini', 'Saída · ' + pts[0].t.slice(11, 16));
+    (R.segs || []).filter(function (s) { return s.tipo === 'PAR' && s.m >= 5; }).forEach(function (s) {
+      var fora = !s.zona && s.m >= (cfg.rota_parada_min || 10);
+      pin([s.la, s.lo], fora ? '!' : 'P', fora ? 'fora' : 'par', '<b>' + esc(s.cls) + '</b> · ' + hmT(s.m) + '<br>' + s.i.slice(11, 16) + ' → ' + s.f.slice(11, 16) + (s.loc ? '<br>' + esc(s.loc) : ''));
+    });
+    var g = R.granja || coordIntegrado(integradoDe(vg.integrado_id)); if (g) L.circle(g, { radius: cfg.rota_raio_granja_m || 700, color: '#E89B00', weight: 2, fillOpacity: .08, dashArray: '4 6' }).bindTooltip('Granja ' + esc(vg.integrado || '')).addTo(MAPA.rota);
+    MAPA.map.fitBounds(pts.map(function (p) { return [p.la, p.lo]; }), { padding: [40, 40], maxZoom: 14 });
+    avisoRota(titulo + ' · ' + fmt(R.km) + ' km' + (R.parQtd ? ' · <b style="color:#B42318">' + R.parQtd + ' parada' + (R.parQtd > 1 ? 's' : '') + ' fora</b>' : ''), vg);
+  }, function () { avisoRota('Não consegui buscar a rota de <b>' + esc(placa) + '</b> agora', vg); });
+}
+function centralizarMapa() { limparRotaMapa(); MAPA.ajustado = false; MAPA.sel = ''; if (MAPA.map) MAPA.map.closePopup(); atualizarMapa(); }
 function contagemRast(v) {
   var c = { mov: 0, lig: 0, par: 0, atr: 0, off: 0, sem: 0, viagem: 0, total: 0 };
   (v.caminhoes || []).filter(ativo).forEach(function (x) { c[estadoRast(rastDe(x.placa))]++; c.total++; if (viagemDaPlaca(v, x.placa)) c.viagem++; });
