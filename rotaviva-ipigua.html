@@ -253,6 +253,10 @@ main { padding: 16px 16px calc(96px + var(--safe-b)); max-width: 760px; margin: 
 .km-bloco small { font-size: 12px; color: var(--tinta-2); display: block; }
 .km-bloco b { font-family: var(--fonte-titulo); font-size: 19px; font-weight: 800; }
 .km-bloco .rodado { background: #FFF5D9; }
+.dur-bloco { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #E6F0FB; border-radius: 14px; padding: 10px 12px; margin-top: 8px; }
+.dur-bloco span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--tinta-2); font-weight: 600; }
+.dur-bloco b { font-family: var(--fonte-titulo); font-size: 19px; font-weight: 800; }
+.viagem .l3 .dur { display: inline-flex; gap: 4px; align-items: center; font-weight: 600; color: var(--tinta-2); }
 .paradas { position: relative; padding-left: 26px; }
 .paradas::before { content: ''; position: absolute; left: 9px; top: 12px; bottom: 18px; width: 3px; background: repeating-linear-gradient(180deg, var(--azul-claro) 0 8px, transparent 8px 13px); border-radius: 3px; }
 .parada { position: relative; background: var(--cartao); border-radius: 16px; box-shadow: var(--sombra); padding: 12px 12px 12px 14px; }
@@ -1126,6 +1130,16 @@ function trocarPin() {
 }
 
 /* ============================================================ cartões reutilizáveis */
+/* duração da viagem: do início (inicio_em) até a finalização (fim_em); em andamento conta até agora */
+function duracaoViagem(v) {
+  var p = function (x) { var m = String(x || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/); return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : null; };
+  if (!v || v.status === 'Cancelada') return null;
+  var a = p(v.inicio_em); if (!a) return null;
+  var b = v.fim_em ? p(v.fim_em) : new Date(); if (!b) return null;
+  var min = Math.round((b - a) / 60000); if (min < 0) return null;
+  return { min: min, txt: Math.floor(min / 60) + 'h' + ('0' + (min % 60)).slice(-2), andamento: !v.fim_em };
+}
+
 function cartaoViagem(v, op) {
   op = op || {};
   var cidades = [];
@@ -1133,11 +1147,12 @@ function cartaoViagem(v, op) {
   var mad = madrugada(v.horario);
   var hora = v.horario ? '<b class="num">' + esc(v.horario) + '</b><small>' + (mad ? 'madrugada' : esc(origemCurta(v.origem))) + '</small>' : '<b>--:--</b><small>sem horário</small>';
   var mot = v.motorista_id ? esc(motApe(v)) : '<span class="falta">sem motorista</span>';
+  var du = duracaoViagem(v);
   return '<a class="viagem St-' + esc(v.status.replace(/\s/g, '-')) + '" href="#viagem/' + esc(v.id) + '">' +
     '<div class="hora' + (mad ? ' madrugada' : '') + '">' + (op.mostrarData ? '<small style="margin:0 0 3px">' + esc(relativo(v.data)) + '</small>' : '') + hora + '</div>' +
     '<div class="corpo"><div class="l1"><h3>' + esc(v.regiao || 'Sem região') + '</h3>' + pill(v.status) + '</div>' +
     '<div class="trajeto"><span class="o">' + esc(origemCurta(v.origem)) + '</span>' + cidades.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>' +
-    '<div class="l3">' + placaHtml(v.placa) + '<span class="mot">' + ic('pessoa') + mot + '</span><span class="qtd num">' + pinto(17) + fmt(totalP(v)) + '</span></div></div></a>';
+    '<div class="l3">' + placaHtml(v.placa) + '<span class="mot">' + ic('pessoa') + mot + '</span>' + (du && !du.andamento ? '<span class="dur num">' + ic('relogio') + du.txt + '</span>' : '') + '<span class="qtd num">' + pinto(17) + fmt(totalP(v)) + '</span></div></div></a>';
 }
 
 function listaViagens(vs, op) { return vs.length ? '<div class="lista">' + vs.map(function (v) { return cartaoViagem(v, op); }).join('') + '</div>' : ''; }
@@ -1411,7 +1426,8 @@ TELAS.viagem = function (r) {
   s += '<div class="secao"><h2>Quilometragem</h2>' + (cam && cam.km_atual !== '' ? '<span class="fraco">Último KM do ' + esc(v.placa) + ': ' + fmt(cam.km_atual) + '</span>' : '') + (gestor() && v.status !== 'Cancelada' ? '<a href="#km/' + esc(v.placa || '') + '">' + ic('lapis') + ' Corrigir KM</a>' : '') + '</div>';
   s += '<div class="cartao"><div class="km-bloco"><div><small>KM inicial</small><b class="num">' + (v.km_inicial !== '' ? fmt(v.km_inicial) : '-') + '</b></div><div><small>KM final</small><b class="num">' + (v.km_final !== '' ? fmt(v.km_final) : '-') + '</b></div><div class="rodado"><small>Rodado</small><b class="num">' + (v.km_rodado !== '' ? fmt(v.km_rodado) : '-') + '</b></div></div>' +
     (rt && rt.km_estimado ? '<p class="fraco" style="margin:8px 0 0">Rota prevista: ' + fmt(rt.km_estimado) + ' km' + (v.km_rodado !== '' ? ' (diferença de ' + fmt(v.km_rodado - rt.km_estimado) + ' km)' : '') + '</p>' : '') +
-    (v.inicio_em ? '<p class="fraco" style="margin:6px 0 0">Saiu ' + esc(quando(v.inicio_em)) + (v.fim_em ? ' e finalizou ' + esc(quando(v.fim_em)) : '') + '</p>' : '') + '</div>';
+    (v.inicio_em ? '<p class="fraco" style="margin:6px 0 0">Saiu ' + esc(quando(v.inicio_em)) + (v.fim_em ? ' e finalizou ' + esc(quando(v.fim_em)) : '') + '</p>' : '') +
+    (function () { var du = duracaoViagem(v); return du ? '<div class="dur-bloco"><span>' + ic('relogio') + (du.andamento ? 'Em viagem há' : 'Duração da viagem') + '</span><b class="num">' + du.txt + '</b></div>' : ''; })() + '</div>';
 
   // trajeto
   s += '<div class="secao"><h2>Trajeto</h2>' + (rt ? '<a href="#rota/' + esc(rt.id) + '">' + esc(rt.nome) + '</a>' : '') + '</div><div class="paradas">';
