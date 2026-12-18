@@ -1766,7 +1766,17 @@ function ligarFormViagem(el) {
 function preencherIntegrado(bl, e, escolhido) {
   var achados = DB.integrados.filter(function (x) { return chave(x.nome) === chave(e.integrado); });
   var msg = bl.querySelector('.achado');
-  if (!achados.length) { msg.classList.add('oculto'); return; }
+  msg.style.color = '';
+  if (!achados.length) {
+    var nomeDig = String(e.integrado || '').trim(), kd = chave(nomeDig);
+    var parecido = kd && DB.integrados.some(function (x) { return chave(x.nome).indexOf(kd) >= 0; });
+    if (nomeDig.length < 3 || parecido || !gestor()) { msg.classList.add('oculto'); return; }
+    msg.style.flexWrap = 'wrap'; msg.style.color = 'var(--azul)';
+    msg.innerHTML = '<span>Integrado novo, ainda não está no cadastro.</span><button type="button" class="escolha" data-cad-int style="margin-left:auto">' + ic('mais') + 'Cadastrar integrado</button>';
+    msg.classList.remove('oculto');
+    msg.querySelector('[data-cad-int]').onclick = function () { cadastrarIntegradoDaViagem(bl, e); };
+    return;
+  }
   if (achados.length > 1 && !escolhido) {
     msg.innerHTML = '<span>Este integrado aparece em ' + achados.length + ' lugares. Qual?</span>';
     msg.insertAdjacentHTML('beforeend', '<span class="escolhas" style="margin-top:6px;width:100%">' + achados.map(function (x, k) { return '<button type="button" class="escolha" data-qual="' + k + '">' + esc(x.cidade) + '<small>' + esc(primeiro(x.tecnico)) + '</small></button>'; }).join('') + '</span>');
@@ -1783,6 +1793,18 @@ function preencherIntegrado(bl, e, escolhido) {
   msg.style.flexWrap = '';
   msg.innerHTML = ic('ok') + (mudou.length ? 'Integrado cadastrado: preenchi ' + mudou.join(', ').replace('telefone', 'telefone do técnico') + '.' : 'Integrado cadastrado em ' + esc(achado.cidade) + '.');
   msg.classList.remove('oculto');
+}
+
+/** Cadastro de integrado novo direto da entrega da viagem: abre já preenchido e, ao salvar, volta para a entrega. */
+function cadastrarIntegradoDaViagem(bl, e) {
+  editarIntegrado('', { nome: String(e.integrado || '').trim(), cidade: e.cidade || '', regiao: (FORM && FORM.v && FORM.v.regiao) || '', tecnico: e.tecnico || '', telefone: e.telefone_tecnico || '' }, function (d) {
+    var dl = document.getElementById('dl-int');
+    if (dl) dl.innerHTML = DB.integrados.map(function (i) { return '<option value="' + esc(i.nome) + '">' + esc(i.cidade) + '</option>'; }).join('');
+    var novo = DB.integrados.find(function (x) { return chave(x.nome) === chave(d.nome) && chave(x.cidade) === chave(d.cidade); }) || DB.integrados.find(function (x) { return chave(x.nome) === chave(d.nome); }) || d;
+    e.integrado = novo.nome || d.nome;
+    var inp = bl.querySelector('[data-e=integrado]'); if (inp) inp.value = e.integrado;
+    preencherIntegrado(bl, e, novo);
+  });
 }
 
 /* ---------- Rotas ---------- */
@@ -2464,12 +2486,12 @@ function editarRegiao(nome) {
 
 /* ---------- Integrados (agora dentro de Contatos) ---------- */
 TELAS.integrados = function () { location.replace('#contatos/integrados'); return ''; };
-function editarIntegrado(id) {
-  var i = id ? DB.integrados.find(function (x) { return x.id === id; }) : { nome: '', regiao: '', cidade: '', tecnico: '', telefone: '', obs: '' };
+function editarIntegrado(id, pre, depois) {
+  var i = id ? DB.integrados.find(function (x) { return x.id === id; }) : Object.assign({ nome: '', regiao: '', cidade: '', tecnico: '', telefone: '', obs: '' }, pre || {});
   var campo = function (k, t, tipo, lista) { return '<label class="campo"><span>' + t + '</span><input class="inp" data-i="' + k + '" type="' + (tipo || 'text') + '" value="' + esc(i[k]) + '"' + (lista ? ' list="' + lista + '"' : '') + '></label>'; };
   var f = abrirFolha('<h2>' + (id ? 'Editar integrado' : 'Novo integrado') + '</h2>' + campo('nome', 'Nome do integrado') + '<div class="duas">' + campo('cidade', 'Cidade') + '<label class="campo"><span>Região</span><select class="inp" data-i="regiao">' + opcoes(DB.regioes.map(function (r) { return r.nome; }), i.regiao, '-') + '</select></label></div><div class="duas">' + campo('tecnico', 'Técnico', 'text', 'dl-tec2') + campo('telefone', 'Telefone do técnico', 'tel') + '</div>' + campo('obs', 'Observação') +
     '<datalist id="dl-tec2">' + DB.tecnicos.map(function (t) { return '<option value="' + esc(t.nome) + '">'; }).join('') + '</datalist><div class="botoes-folha"><button class="btn pri cheio" id="si">Salvar</button></div>');
-  f.querySelector('#si').onclick = function () { var d = { id: id }; f.querySelectorAll('[data-i]').forEach(function (x) { d[x.dataset.i] = x.value; }); gravar('salvarIntegrado', { integrado: d }, 'Integrado salvo').then(function () { fecharFolha(); desenhar(); }, function () {}); };
+  f.querySelector('#si').onclick = function () { var d = { id: id }; f.querySelectorAll('[data-i]').forEach(function (x) { d[x.dataset.i] = x.value; }); if (!String(d.nome || '').trim()) return toast('Escreva o nome do integrado.', true); gravar('salvarIntegrado', { integrado: d }, 'Integrado salvo').then(function () { fecharFolha(); if (depois) depois(d); else desenhar(); }, function () {}); };
 }
 
 /* ---------- Histórico ---------- */
