@@ -3644,7 +3644,13 @@ TELAS.ocorrencias.depois = function (r, el) {
  * Resumo do mês: pintinhos entregues, km por caminhão e viagens por motorista
  * Tudo calculado das viagens do aplicativo; vira um cartão pronto para mandar.
  * ============================================================ */
-function nomeMes(ym) { var p = ym.split('-'); return MESES[Number(p[1]) - 1] + ' de ' + p[0]; }
+function nomeMes(ym) { if (ehPer(ym)) { var l = limitesPer(ym); return dataBRc(l[0]) + ' a ' + dataBRc(l[1]); } var p = ym.split('-'); return MESES[Number(p[1]) - 1] + ' de ' + p[0]; }
+/* período escolhido no resumo: 'AAAA-MM' (mês) ou 'P:AAAA-MM-DD:AAAA-MM-DD' (datas que ele escolher) */
+function ehPer(k) { return /^P:\d{4}-\d\d-\d\d:\d{4}-\d\d-\d\d$/.test(String(k || '')); }
+function limitesPer(k) { var p = String(k).split(':'); return [p[1], p[2]]; }
+function noPer(iso, k) { var d = String(iso); if (!ehPer(k)) return d.slice(0, 7) === k; var l = limitesPer(k); d = d.slice(0, 10); return d >= l[0] && d <= l[1]; }
+function arqPer(k) { if (!ehPer(k)) return k; var l = limitesPer(k); return l[0] + '_a_' + l[1]; }
+function perAtual() { var ms = mesesComDados(), k = PREF.resumoMes; return k && (ms.indexOf(k) >= 0 || ehPer(k)) ? k : ms[0]; }
 function mesesComDados() {
   var h = hojeISO().slice(0, 7), ms = {};
   ms[h] = 1;
@@ -3653,7 +3659,7 @@ function mesesComDados() {
 }
 
 function resumoMes(ym) {
-  var vs = DB.viagens.filter(function (v) { return String(v.data).slice(0, 7) === ym; });
+  var vs = DB.viagens.filter(function (v) { return noPer(v.data, ym); });
   var vivasM = vs.filter(function (v) { return v.status !== 'Cancelada'; });
   var fin = vivasM.filter(function (v) { return v.status === 'Finalizada'; });
   var entregue = function (v) { return v.entregas.filter(function (e) { return e.status === 'Entregue'; }); };
@@ -3683,7 +3689,7 @@ function resumoMes(ym) {
       m.lista.push({ v: v, km: km, p: p, n: entregue(v).length });
     });
   });
-  (DB.ocorrencias || []).forEach(function (o) { if (String(o.data_hora).slice(0, 7) === ym) r.ocorrencias[o.tipo] = (r.ocorrencias[o.tipo] || 0) + 1; });
+  (DB.ocorrencias || []).forEach(function (o) { if (noPer(o.data_hora, ym)) r.ocorrencias[o.tipo] = (r.ocorrencias[o.tipo] || 0) + 1; });
   r.nOcorrencias = Object.keys(r.ocorrencias).reduce(function (a, k) { return a + r.ocorrencias[k]; }, 0);
   r.caminhoes = Object.keys(r.porCaminhao).map(function (k) { return Object.assign({ placa: k }, r.porCaminhao[k]); })
     .sort(function (a, b) { return (b.km - a.km) || (b.viagens - a.viagens); });
@@ -3744,7 +3750,7 @@ function baixarFechamento(ym) {
   var br = function (iso) { var p = String(iso).slice(0, 10).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; };
   lin(['Fechamento de diárias extras - Operação ' + DB.config.operacao + ' - ' + nomeMes(ym)]);
   lin(['Regra: 1 diária extra a cada 1.000 km rodados na mesma viagem ou no mesmo dia (soma das viagens do dia)']);
-  if (r.abertas) lin([r.abertas + ' viagem(ns) do mês ainda sem finalizar não entram']);
+  if (r.abertas) lin([r.abertas + ' viagem(ns) ' + (ehPer(ym) ? 'do período' : 'do mês') + ' ainda sem finalizar não entram']);
   lin([]);
   lin(['RESUMO POR MOTORISTA']);
   lin(['Motorista', 'Viagens', 'Dias com viagem', 'KM rodado', 'Diárias extras', 'Viagens sem KM', 'Pintinhos']);
@@ -3773,7 +3779,7 @@ function baixarFechamento(ym) {
   });
   var blob = new Blob(['﻿' + L.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   var url = URL.createObjectURL(blob), a = document.createElement('a');
-  a.href = url; a.download = 'Fechamento-diarias-' + chave(DB.config.operacao).replace(/[^a-z0-9]+/g, '') + '-' + ym + '.csv';
+  a.href = url; a.download = 'Fechamento-diarias-' + chave(DB.config.operacao).replace(/[^a-z0-9]+/g, '') + '-' + arqPer(ym) + '.csv';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
   toast('Fechamento baixado. Abre direto no Excel.');
@@ -3781,24 +3787,28 @@ function baixarFechamento(ym) {
 
 TELAS.resumo = function () {
   var ms = mesesComDados();
-  var ym = PREF.resumoMes && ms.indexOf(PREF.resumoMes) >= 0 ? PREF.resumoMes : ms[0];
+  var ym = perAtual(), per = ehPer(ym), noM = per ? 'no período' : 'no mês';
   var r = resumoMes(ym);
-  var s = '<button class="voltar" onclick="history.back()">' + ic('esq') + 'Voltar</button><h2>Resumo do mês</h2>' +
-    '<div class="chips" style="margin-top:10px">' + ms.map(function (m) { var p = m.split('-'); return '<button class="chip' + (m === ym ? ' on' : '') + '" data-mes="' + m + '">' + MESES[Number(p[1]) - 1].replace(/^./, function (c) { return c.toUpperCase(); }) + '/' + p[0].slice(2) + '</button>'; }).join('') + '</div>' +
+  var lp = per ? limitesPer(ym) : [ym + '-01', ym === hojeISO().slice(0, 7) ? hojeISO() : isoDe(new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0))];
+  var s = '<button class="voltar" onclick="history.back()">' + ic('esq') + 'Voltar</button><h2>' + (per ? 'Resumo do período' : 'Resumo do mês') + '</h2>' +
+    '<div class="chips" style="margin-top:10px">' + ms.map(function (m) { var p = m.split('-'); return '<button class="chip' + (m === ym ? ' on' : '') + '" data-mes="' + m + '">' + MESES[Number(p[1]) - 1].replace(/^./, function (c) { return c.toUpperCase(); }) + '/' + p[0].slice(2) + '</button>'; }).join('') +
+    '<button class="chip' + (per || PREF.resumoLivre ? ' on' : '') + '" id="res-livre">' + ic('agenda') + 'Escolher período</button></div>' +
+    (per || PREF.resumoLivre ? '<div class="duas" style="margin:0 0 8px"><label class="campo"><span>De</span><input class="inp" type="date" id="res-ini" value="' + lp[0] + '"></label><label class="campo"><span>Até</span><input class="inp" type="date" id="res-fim" value="' + lp[1] + '"></label></div><button class="btn pri cheio" id="res-ver" style="margin:0 0 10px">Ver período</button>' : '') +
+    (per ? '<p class="fraco" style="margin:0 0 10px">Mostrando de ' + dataBRc(lp[0]) + ' a ' + dataBRc(lp[1]) + ' (' + plural(diffDias(lp[0], lp[1]) + 1, 'dia', 'dias') + ').</p>' : '') +
     '<button class="btn verde cheio" id="res-zap" style="margin:4px 0 12px">' + ic('zap') + 'Enviar o resumo no WhatsApp</button>';
-  s += '<div class="kpis"><div class="kpi destaque">' + pinto(58) + '<div><small>Pintinhos entregues em ' + esc(nomeMes(ym)) + '</small><b class="num">' + fmt(r.pint) + '</b><span>' + r.entregas + (r.entregas === 1 ? ' entrega' : ' entregas') + '</span></div></div>' +
+  s += '<div class="kpis"><div class="kpi destaque">' + pinto(58) + '<div><small>Pintinhos entregues ' + (per ? 'de ' : 'em ') + esc(nomeMes(ym)) + '</small><b class="num">' + fmt(r.pint) + '</b><span>' + r.entregas + (r.entregas === 1 ? ' entrega' : ' entregas') + '</span></div></div>' +
     '<div class="kpi"><small>Viagens realizadas</small><b class="num">' + r.viagens + '</b><span>' + (r.canceladas ? r.canceladas + (r.canceladas > 1 ? ' canceladas' : ' cancelada') : 'nenhuma cancelada') + '</span></div>' +
     '<div class="kpi"><small>KM rodados</small><b class="num">' + fmt(r.km) + '</b><span>' + (r.comKm < r.viagens ? r.comKm + ' de ' + r.viagens + ' viagens com KM' : (r.comKm ? 'média de ' + fmt(r.km / r.comKm) + ' por viagem' : 'sem KM lançado')) + '</span></div></div>';
-  if (r.abertas) s += '<p class="aviso-res">' + ic('alerta') + r.abertas + (r.abertas > 1 ? ' viagens deste mês ainda não foram finalizadas' : ' viagem deste mês ainda não foi finalizada') + ' e só entram no resumo depois do KM final.</p>';
-  var tab = function (titulo, sub, linhas) { return '<div class="grafico"><h3>' + titulo + '</h3><p>' + sub + '</p>' + (linhas || '<p class="fraco">Sem viagens finalizadas no mês.</p>') + '</div>'; };
+  if (r.abertas) s += '<p class="aviso-res">' + ic('alerta') + r.abertas + (r.abertas > 1 ? ' viagens ' + (per ? 'deste período' : 'deste mês') + ' ainda não foram finalizadas' : ' viagem ' + (per ? 'deste período' : 'deste mês') + ' ainda não foi finalizada') + ' e só entram no resumo depois do KM final.</p>';
+  var tab = function (titulo, sub, linhas) { return '<div class="grafico"><h3>' + titulo + '</h3><p>' + sub + '</p>' + (linhas || '<p class="fraco">Sem viagens finalizadas ' + noM + '.</p>') + '</div>'; };
   var mxKm = Math.max.apply(null, r.caminhoes.map(function (c) { return c.km; }).concat([0])), mxV = Math.max.apply(null, r.caminhoes.map(function (c) { return c.viagens; }).concat([1]));
-  s += tab(r.comKm ? 'KM por caminhão' : 'Viagens por caminhão', r.comKm ? 'Quilômetros lançados nas viagens finalizadas.' : 'Ainda sem KM lançado neste mês.', r.caminhoes.map(function (c) {
+  s += tab(r.comKm ? 'KM por caminhão' : 'Viagens por caminhão', r.comKm ? 'Quilômetros lançados nas viagens finalizadas.' : (per ? 'Ainda sem KM lançado neste período.' : 'Ainda sem KM lançado neste mês.'), r.caminhoes.map(function (c) {
     var pct = mxKm ? c.km / mxKm : c.viagens / mxV;
     return '<div class="res-lin"><div class="res-top">' + placaHtml(c.placa === 'Sem placa' ? '' : c.placa) + '<b class="num">' + (c.comKm ? fmt(c.km) + ' km' : r.comKm ? 'sem KM' : c.viagens + (c.viagens > 1 ? ' viagens' : ' viagem')) + '</b></div>' +
       '<div class="tr"><i style="width:' + Math.max(3, Math.round(pct * 100)) + '%"></i></div><small>' + c.viagens + (c.viagens > 1 ? ' viagens' : ' viagem') + ' | ' + fmt(c.pint) + ' pintinhos' + (c.comKm ? ' | média ' + fmt(c.km / c.comKm) + ' km' : '') + '</small></div>';
   }).join(''));
   var mxM = Math.max.apply(null, r.motoristas.map(function (m) { return m.viagens; }).concat([1]));
-  s += tab('Viagens por motorista', 'Viagens finalizadas no mês por cada motorista.', r.motoristas.map(function (m) {
+  s += tab('Viagens por motorista', 'Viagens finalizadas ' + noM + ' por cada motorista.', r.motoristas.map(function (m) {
     return '<div class="res-lin"><div class="res-top"><span class="res-nome"><span class="av">' + esc(iniciais(m.nome)) + '</span>' + esc(m.nome) + '</span><b class="num">' + m.viagens + (m.viagens > 1 ? ' viagens' : ' viagem') + '</b></div>' +
       '<div class="tr marinho"><i style="width:' + Math.max(3, Math.round(m.viagens / mxM * 100)) + '%"></i></div><small>' + (m.km ? fmt(m.km) + ' km | ' : '') + fmt(m.pint) + ' pintinhos</small></div>';
   }).join(''));
@@ -3806,16 +3816,25 @@ TELAS.resumo = function () {
   var org = Object.keys(r.porOrigem), cores = ['#1665C1', '#FFC83D', '#6E56CF', '#0FA36B'];
   if (org.length) s += '<div class="grafico"><h3>Onde carregou</h3><p>Pintinhos entregues por fornecedor.</p><div class="divisao">' + org.map(function (k, i) { return '<i style="width:' + (r.pint ? r.porOrigem[k] / r.pint * 100 : 0) + '%;background:' + cores[i % 4] + '"></i>'; }).join('') + '</div><div class="legenda">' +
     org.map(function (k, i) { return '<span><i style="background:' + cores[i % 4] + '"></i>' + esc(k) + ' <b>' + Math.round(r.porOrigem[k] / r.pint * 100) + '%</b> (' + fmt(r.porOrigem[k]) + ')</span>'; }).join('') + '</div></div>';
-  if (r.nOcorrencias) s += '<div class="grafico"><h3>Ocorrências no mês</h3><p>' + r.nOcorrencias + ' registradas pelos motoristas.</p><div class="legenda">' + Object.keys(r.ocorrencias).map(function (k) { return '<span><i style="background:' + tipoOc(k)[2] + '"></i>' + esc(k) + ' <b>' + r.ocorrencias[k] + '</b></span>'; }).join('') + '</div></div>';
+  if (r.nOcorrencias) s += '<div class="grafico"><h3>Ocorrências ' + noM + '</h3><p>' + r.nOcorrencias + ' registradas pelos motoristas.</p><div class="legenda">' + Object.keys(r.ocorrencias).map(function (k) { return '<span><i style="background:' + tipoOc(k)[2] + '"></i>' + esc(k) + ' <b>' + r.ocorrencias[k] + '</b></span>'; }).join('') + '</div></div>';
   return s;
 };
 TELAS.resumo.depois = function (rr, el) {
-  el.querySelectorAll('[data-mes]').forEach(function (b) { b.onclick = function () { PREF.resumoMes = b.dataset.mes; salvarPref(); desenhar(); }; });
+  el.querySelectorAll('[data-mes]').forEach(function (b) { b.onclick = function () { PREF.resumoMes = b.dataset.mes; PREF.resumoLivre = false; salvarPref(); desenhar(); }; });
+  var lv = el.querySelector('#res-livre');
+  if (lv) lv.onclick = function () { PREF.resumoLivre = true; salvarPref(); desenhar(); };
+  var rv = el.querySelector('#res-ver');
+  if (rv) rv.onclick = function () {
+    var a = el.querySelector('#res-ini').value, b = el.querySelector('#res-fim').value;
+    if (!a || !b) { toast('Escolha a data inicial e a final.'); return; }
+    if (a > b) { var t = a; a = b; b = t; }
+    PREF.resumoMes = 'P:' + a + ':' + b; PREF.resumoLivre = true; salvarPref(); desenhar();
+  };
   var csv = el.querySelector('#fe-csv');
-  if (csv) csv.onclick = function () { var ms = mesesComDados(); baixarFechamento(PREF.resumoMes && ms.indexOf(PREF.resumoMes) >= 0 ? PREF.resumoMes : ms[0]); };
+  if (csv) csv.onclick = function () { baixarFechamento(perAtual()); };
   el.querySelector('#res-zap').onclick = function () {
-    var ms = mesesComDados(), ym = PREF.resumoMes && ms.indexOf(PREF.resumoMes) >= 0 ? PREF.resumoMes : ms[0];
-    abrirImagemZap('Resumo de ' + nomeMes(ym), 'Cartão com a marca Andrioni, pronto para mandar.', function () { return gerarResumo(ym); }, 'Resumo-' + DB.config.operacao + '-' + ym + '.png');
+    var ym = perAtual();
+    abrirImagemZap('Resumo de ' + nomeMes(ym), 'Cartão com a marca Andrioni, pronto para mandar.', function () { return gerarResumo(ym); }, 'Resumo-' + DB.config.operacao + '-' + arqPer(ym) + '.png');
   };
 };
 
@@ -3866,7 +3885,7 @@ function gerarResumo(ym) {
     c.fillStyle = '#FFC83D'; c.fillRect(0, HH - 10, W, 10);
     if (logo) { var lh = 150, lw = lh * logo.width / logo.height; c.drawImage(logo, M, 44, lw, lh); }
     if (truck) { var th = Math.min(340, 380 * truck.height / truck.width); c.drawImage(truck, W - 392, 24 + (340 - th) / 2, 380, th); }
-    c.fillStyle = '#FFFFFF'; c.font = '800 66px ' + F_T; c.fillText('Resumo do mês', M, 300);
+    c.fillStyle = '#FFFFFF'; c.font = '800 66px ' + F_T; c.fillText(ehPer(ym) ? 'Resumo do período' : 'Resumo do mês', M, 300);
     c.fillStyle = '#B9CDE8'; c.font = '600 36px ' + F_B; var nm = nomeMes(ym); c.fillText(nm.charAt(0).toUpperCase() + nm.slice(1), M, 352);
     c.font = '700 26px ' + F_B;
     var selo = 'Operação ' + DB.config.operacao, sw = c.measureText(selo).width + 44;
@@ -3902,7 +3921,7 @@ function gerarResumo(ym) {
     y += 140 + 18;
     var notas = [];
     if (r.comKm && r.comKm < r.viagens) notas.push('KM lançado em ' + r.comKm + ' de ' + r.viagens + ' viagens');
-    if (!r.comKm && r.viagens) notas.push('KM ainda não lançado neste mês');
+    if (!r.comKm && r.viagens) notas.push(ehPer(ym) ? 'KM ainda não lançado neste período' : 'KM ainda não lançado neste mês');
     if (r.canceladas) notas.push(r.canceladas + (r.canceladas > 1 ? ' viagens canceladas' : ' viagem cancelada'));
     if (r.nOcorrencias) notas.push(r.nOcorrencias + (r.nOcorrencias > 1 ? ' ocorrências' : ' ocorrência'));
     if (r.diarias) notas.push(plural(r.diarias, 'diária extra', 'diárias extras'));
@@ -3929,7 +3948,7 @@ function gerarResumo(ym) {
       if (pct > 0) { caminho(c, x, yy, Math.max(16, w * pct), 16, 8); c.fillStyle = cor; c.fill(); }
     };
     var mxKm = Math.max.apply(null, r.caminhoes.map(function (x) { return x.km; }).concat([0])), mxV = Math.max.apply(null, r.caminhoes.map(function (x) { return x.viagens; }).concat([1]));
-    if (r.caminhoes.length) bloco(r.comKm ? 'KM por caminhão' : 'Viagens por caminhão', 'Viagens finalizadas no mês', r.caminhoes, 128, function (x, x0, y0, w) {
+    if (r.caminhoes.length) bloco(r.comKm ? 'KM por caminhão' : 'Viagens por caminhão', ehPer(ym) ? 'Viagens finalizadas no período' : 'Viagens finalizadas no mês', r.caminhoes, 128, function (x, x0, y0, w) {
       if (x.placa === 'Sem placa') { c.fillStyle = '#8593A6'; c.font = '700 28px ' + F_B; c.fillText('Sem placa', x0, y0 + 40); } else placaCv(x.placa, x0, y0 + 4);
       c.fillStyle = '#0A2140'; c.font = '800 38px ' + F_T; var kt = x.comKm ? fmt(x.km) + ' km' : r.comKm ? 'sem KM' : x.viagens + (x.viagens > 1 ? ' viagens' : ' viagem'), kw2 = c.measureText(kt).width; c.fillText(kt, x0 + w - kw2, y0 + 44);
       barra(x0, y0 + 70, w, mxKm ? x.km / mxKm : x.viagens / mxV, '#1665C1');
@@ -3937,7 +3956,7 @@ function gerarResumo(ym) {
       c.fillText((r.comKm ? x.viagens + (x.viagens > 1 ? ' viagens' : ' viagem') + '   |   ' : '') + fmt(x.pint) + ' pintinhos' + (x.comKm ? '   |   média ' + fmt(x.km / x.comKm) + ' km' : ''), x0, y0 + 116);
     });
     var mxM = Math.max.apply(null, r.motoristas.map(function (x) { return x.viagens; }).concat([1]));
-    if (r.motoristas.length) bloco('Viagens por motorista', 'Viagens finalizadas no mês', r.motoristas, 118, function (x, x0, y0, w) {
+    if (r.motoristas.length) bloco('Viagens por motorista', ehPer(ym) ? 'Viagens finalizadas no período' : 'Viagens finalizadas no mês', r.motoristas, 118, function (x, x0, y0, w) {
       c.beginPath(); c.arc(x0 + 28, y0 + 32, 28, 0, Math.PI * 2); c.fillStyle = '#FFC83D'; c.fill();
       c.fillStyle = '#0A2140'; c.font = '800 24px ' + F_T; var ini = iniciais(x.nome), iw = c.measureText(ini).width; c.fillText(ini, x0 + 28 - iw / 2, y0 + 41);
       c.font = '700 30px ' + F_B; var nmx = x.nome; while (c.measureText(nmx).width > w - 300 && nmx.length > 4) nmx = nmx.slice(0, -2); if (nmx !== x.nome) nmx = nmx.trim() + '…';
