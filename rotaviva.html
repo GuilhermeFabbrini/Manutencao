@@ -1744,6 +1744,8 @@ function ligarFormViagem(el) {
         if (k === 'tecnico') { var t = DB.tecnicos.find(function (x) { return chave(x.nome) === chave(e.tecnico); }); if (t && t.telefone && !e.telefone_tecnico) { e.telefone_tecnico = t.telefone; bl.querySelector('[data-e=telefone_tecnico]').value = t.telefone; } }
       });
     });
+    var inpInt = bl.querySelector('[data-e=integrado]');
+    if (inpInt) inpInt.addEventListener('change', function () { e.integrado = inpInt.value; preencherIntegrado(bl, e, null, true); });
   });
   el.querySelectorAll('[data-tirar]').forEach(function (b) { b.onclick = function () { FORM.e.splice(Number(b.dataset.tirar), 1); desenhar(); }; });
   el.querySelector('#add-ent').onclick = function () { FORM.e.push(novaEntrega()); desenhar(); setTimeout(function () { var bs = document.querySelectorAll('.bloco-entrega'); var u = bs[bs.length - 1]; u.scrollIntoView({ behavior: 'smooth', block: 'center' }); u.querySelector('input').focus(); }, 60); };
@@ -1763,14 +1765,14 @@ function ligarFormViagem(el) {
   avisosForm();
 }
 
-function preencherIntegrado(bl, e, escolhido) {
+function preencherIntegrado(bl, e, escolhido, saiuDoCampo) {
   var achados = DB.integrados.filter(function (x) { return chave(x.nome) === chave(e.integrado); });
   var msg = bl.querySelector('.achado');
   msg.style.color = '';
   if (!achados.length) {
     var nomeDig = String(e.integrado || '').trim(), kd = chave(nomeDig);
     var parecido = kd && DB.integrados.some(function (x) { return chave(x.nome).indexOf(kd) >= 0; });
-    if (nomeDig.length < 3 || parecido || !gestor()) { msg.classList.add('oculto'); return; }
+    if (nomeDig.length < 3 || (parecido && !saiuDoCampo) || !gestor()) { msg.classList.add('oculto'); return; }
     msg.style.flexWrap = 'wrap'; msg.style.color = 'var(--azul)';
     msg.innerHTML = '<span>Integrado novo, ainda não está no cadastro.</span><button type="button" class="escolha" data-cad-int style="margin-left:auto">' + ic('mais') + 'Cadastrar integrado</button>';
     msg.classList.remove('oculto');
