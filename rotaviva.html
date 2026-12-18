@@ -528,6 +528,12 @@ details.fe-mot summary::-webkit-details-marker { display: none; }
 .fe-v b { font-weight: 800; white-space: nowrap; display: flex; align-items: center; gap: 3px; }
 .fe-v b.falta { color: var(--pinto-esc); }
 .fe-v svg { width: 14px; height: 14px; color: var(--ambar); flex: none; }
+details.cam-dias { margin-top: 6px; }
+details.cam-dias summary { cursor: pointer; font-size: 12.5px; font-weight: 700; color: var(--azul); display: inline-flex; align-items: center; gap: 5px; list-style: none; }
+details.cam-dias summary::-webkit-details-marker { display: none; }
+details.cam-dias summary svg { width: 14px; height: 14px; }
+details.cam-dias[open] { background: var(--fundo); border-radius: 12px; padding: 8px 10px; }
+details.cam-dias .cd-dia { min-width: 84px; }
 .fe-avtx { display: block; color: #8A4B00; font-size: 11.5px; font-weight: 600; padding: 2px 0 0; }
 
 /* ---------- Nota fiscal anexada ---------- */
@@ -3679,7 +3685,8 @@ function resumoMes(ym) {
   fin.forEach(function (v) {
     var km = kmV(v), p = pintV(v);
     if (km !== null) { r.km += km; r.comKm++; }
-    var c = r.porCaminhao[v.placa || 'Sem placa'] = r.porCaminhao[v.placa || 'Sem placa'] || { viagens: 0, km: 0, comKm: 0, pint: 0 };
+    var c = r.porCaminhao[v.placa || 'Sem placa'] = r.porCaminhao[v.placa || 'Sem placa'] || { viagens: 0, km: 0, comKm: 0, pint: 0, lista: [] };
+    c.lista.push({ v: v, km: km, p: p });
     c.viagens++; c.pint += p; if (km !== null) { c.km += km; c.comKm++; }
     [[v.motorista_id, v.motorista], [v.motorista2_id, v.motorista2]].forEach(function (mm, j) {
       if (j && !mm[0]) return;
@@ -3710,6 +3717,17 @@ function resumoMes(ym) {
   });
   r.semKm = fin.filter(function (v) { return kmV(v) === null; }).length;
   return r;
+}
+
+/** KM por caminhão: lista com o dia de cada viagem do caminhão. */
+function diasCam(c) {
+  if (!c.lista || !c.lista.length) return '';
+  var l = c.lista.slice().sort(function (a, b) { return ordemV(a.v).localeCompare(ordemV(b.v)); });
+  return '<details class="cam-dias"><summary>' + ic('agenda') + 'Ver os dias das viagens</summary>' + l.map(function (it) {
+    var v = it.v, m1 = apelido(v.motorista_id, v.motorista) || v.motorista || '', m2 = v.motorista2 ? apelido(v.motorista2_id, v.motorista2) || v.motorista2 : '';
+    return '<a class="fe-v" href="#viagem/' + esc(v.id) + '"><b class="cd-dia">' + diaCurto(String(v.data).slice(0, 10)) + '</b><span class="fe-rg">' + esc(v.regiao || 'Sem região') + (m1 ? ' | ' + esc(m1) + (m2 ? ' e ' + esc(m2) : '') : '') + '</span>' +
+      '<b class="' + (it.km === null ? 'falta' : '') + '">' + (it.km === null ? 'sem KM' : fmt(it.km) + ' km') + '</b></a>';
+  }).join('') + '</details>';
 }
 
 /** Fechamento por motorista: dia a dia, KM e diárias extras (para o lançamento). */
@@ -3805,7 +3823,7 @@ TELAS.resumo = function () {
   s += tab(r.comKm ? 'KM por caminhão' : 'Viagens por caminhão', r.comKm ? 'Quilômetros lançados nas viagens finalizadas.' : (per ? 'Ainda sem KM lançado neste período.' : 'Ainda sem KM lançado neste mês.'), r.caminhoes.map(function (c) {
     var pct = mxKm ? c.km / mxKm : c.viagens / mxV;
     return '<div class="res-lin"><div class="res-top">' + placaHtml(c.placa === 'Sem placa' ? '' : c.placa) + '<b class="num">' + (c.comKm ? fmt(c.km) + ' km' : r.comKm ? 'sem KM' : c.viagens + (c.viagens > 1 ? ' viagens' : ' viagem')) + '</b></div>' +
-      '<div class="tr"><i style="width:' + Math.max(3, Math.round(pct * 100)) + '%"></i></div><small>' + c.viagens + (c.viagens > 1 ? ' viagens' : ' viagem') + ' | ' + fmt(c.pint) + ' pintinhos' + (c.comKm ? ' | média ' + fmt(c.km / c.comKm) + ' km' : '') + '</small></div>';
+      '<div class="tr"><i style="width:' + Math.max(3, Math.round(pct * 100)) + '%"></i></div><small>' + c.viagens + (c.viagens > 1 ? ' viagens' : ' viagem') + ' | ' + fmt(c.pint) + ' pintinhos' + (c.comKm ? ' | média ' + fmt(c.km / c.comKm) + ' km' : '') + '</small>' + diasCam(c) + '</div>';
   }).join(''));
   var mxM = Math.max.apply(null, r.motoristas.map(function (m) { return m.viagens; }).concat([1]));
   s += tab('Viagens por motorista', 'Viagens finalizadas ' + noM + ' por cada motorista.', r.motoristas.map(function (m) {
